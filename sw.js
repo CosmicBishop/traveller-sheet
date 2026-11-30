@@ -2,8 +2,8 @@
    The sheet's own files are fetched fresh whenever there's a connection, so a pushed fix reaches
    players straight away, and the last copy is kept for when there's no signal at the table.
    Fonts rarely change, so they come from the cache first. */
-const CACHE = "traveller-sheet-v2";
-const SHELL = ["./", "index.html", "css/sheet.css", "css/crt.css", "js/sheet.js", "js/crt.js",
+const CACHE = "traveller-sheet-v3";
+const SHELL = ["./", "index.html", "css/sheet.css", "css/crt.css", "js/sheet.js", "js/gm.js", "js/crt.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/favicon-32.png"];
 
 self.addEventListener("install", (e) => {

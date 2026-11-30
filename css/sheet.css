@@ -212,3 +212,15 @@ label{display:inline-flex;gap:6px;align-items:center}
 /* Active conditions as chips in the actions box; nothing shows when there are none */
 .cchips{margin:0}.cchips:empty{display:none}
 .cchips span{border-color:var(--amber)}.cchips span.dn{border-color:var(--bad)}
+/* GM library editor */
+#gmform .gmf{display:grid;gap:10px}
+#gmform label.f{display:grid;gap:3px;color:var(--dim);font-size:.9em}
+#gmform label.f input,#gmform label.f select,#gmform label.f textarea{width:100%;margin:0}
+.gmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.gmsec{display:grid;gap:6px;border-top:1px dashed var(--line);padding-top:8px;justify-items:start}
+.gmrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.gmrow input[type=number]{width:6em}
+.gmpicks{display:flex;flex-wrap:wrap;gap:6px}
+.gmbool{align-self:end;justify-self:start}
+.gmwarn{display:grid;gap:4px;font-size:.9em}
+#gmlist .tl small{white-space:nowrap}
