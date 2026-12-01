@@ -1,0 +1,559 @@
+{
+ "feat": [
+  {
+   "name": "Burglar",
+   "Dexterity_req": 6,
+   "Lockpicking_req": 30,
+   "Description": "Reduces the time it takes to pick and hack locks by 25%. Also, grants you a +5 bonus to [Stealth] Checks",
+   "Bonuses": {
+    "Stealth": 5
+   }
+  },
+  {
+   "name": "Conditioning",
+   "Description": "Reduce the duration of all Status conditions by 1 round.",
+   "Cost": 1,
+   "Body_req": 8,
+   "Bonuses": {
+    "Positive Duration": -1,
+    "Negative Duration": -1
+   }
+  },
+  {
+   "name": "Devil's Gambit",
+   "Level_req": 1,
+   "Willpower_req": 7,
+   "Bonuses": {
+    "Assault Rifles Crit Range": 2,
+    "Heavy Firearms Crit Range": 2,
+    "Shotguns Crit Range": 2,
+    "Pistols Crit Range": 2,
+    "One-Handed Crit Range": 2,
+    "Two-Handed Crit Range": 2,
+    "SMGs Crit Range": 2,
+    "Throwing Crit Range": 2,
+    "Unarmed Crit Range": 2,
+    "Energy Weapons Crit Range": 2,
+    "Bows Crit Range": 2,
+    "Crossbows Crit Range": 2,
+    "Sniper Rifles": 2
+   },
+   "Description": "Some people believe charging into battle with grit and strategy Is the optimal choice. You march forward with reckless abandon, daring fate itself to try and stop you. Or so you tell yourself.\n\nIncreases your critical hit chance of all attacks by +2%"
+  },
+  {
+   "name": "Dirty Kick",
+   "Level_req": 3,
+   "Unarmed_req": 25,
+   "Description": "You can perform a special melee attack. In replacement of a regular unarmed strike, you can spend an extra action to deal an additional 1d4 damage and stuns living targets for 1 round. If the target is human male, it's stunned for 2 rounds instead.\n\nThis attack can be performed regardless of equipped weapon. The damage instead deals only 1d4 [Mechanical] Damage.\n\nCooldown: 6 Rounds.",
+   "Actions": [
+    "LowBall"
+   ]
+  },
+  {
+   "name": "Easily Excited",
+   "Dexterity_req": 7,
+   "Description": "Increases your Initiative by +2",
+   "Bonuses": {
+    "Initiative": 2
+   }
+  },
+  {
+   "name": "Fine Tuned",
+   "Description": "You're starting to develop an ear for the subtle differences in sound. Your [Deep Search] Skills are made at [Simple] Difficulty whenever you are making a roll to eavesdropping or listening carefully for nearby sounds."
+  },
+  {
+   "name": "Four-eyes",
+   "Level_req": 1,
+   "Bonuses": {
+    "Intelligence": 2,
+    "Perception": -2
+   },
+   "Description": "You were born slightly smarter than usual, but you also hyper-fixate too easily."
+  },
+  {
+   "name": "Good Natured",
+   "Level_req": 1,
+   "Willpower_req": 6,
+   "Bonuses": {
+    "Perform": 10,
+    "Persuasion/Fast Talk": 10,
+    "Seduction": 10,
+    "Interrogation": -10,
+    "Intimidate": -10
+   },
+   "Description": "You're good natured by heart, making you more prone to solving problems with your tongue than with violence.\n\nYou gain a +10% Bonus to:\n⌬ Perform\n⌬ Persuasion/Fast Talk\n⌬ Seduction\n\nBut you fold like a leaf at the slightest push back or sign of conflict. Giving you a Permanent -10% penalty to Skill checks involving Interrogation or to Intimidate."
+  },
+  {
+   "name": "Gunslinger",
+   "Description": "Increases your chance to critically hit with [Pistols] by 5%.",
+   "Cost": 1,
+   "Bonuses": {
+    "Pistols Crit Range": 4
+   },
+   "Perception_req": 7,
+   "Pistols_req": 30
+  },
+  {
+   "name": "Heavy Punch",
+   "Body_req": 8,
+   "Unarmed_req": 25,
+   "Description": "You can perform a guaranteed unarmed or fist weapon attack that deals 200% damage at the cost of all of your action points this turn.\n\nCooldown: 3 rounds.",
+   "Actions": [
+    "Heavy Swing"
+   ]
+  },
+  {
+   "name": "Hit 'n Run",
+   "Description": "Every time you kill an enemy with your melee or ranged weapon your movement points are reset to full. \n\nThis can happen multiple times in the same turn, but each consecutive time the effect gets halved.",
+   "Agility_req": 7,
+   "Cost": 1
+  },
+  {
+   "name": "Juggernaut",
+   "Body_req": 9,
+   "Bonuses": {
+    "Max HP": 5,
+    "Mechanical Armor": 1,
+    "Chemical Armor": 1
+   },
+   "Description": "Total health increased by +5, while increasing your overall armor by +1."
+  },
+  {
+   "name": "Kamikaze",
+   "Bonuses": {
+    "Crit Range": 2,
+    "Mechanical Armor": -1
+   },
+   "Description": "Increases your critical chance for all Skills by 2%, but reduces your Mechanical and Chemical Armor by -1.",
+   "Level_req": 3,
+   "Body_req": 6
+  },
+  {
+   "name": "Kneecap Shot",
+   "Level_req": 3,
+   "Perception_req": 7,
+   "Pistols_req": 45,
+   "Description": "An attack with pistols that does normal weapon damage, and applies [Bleed I] and removes all movement points for the same duration.\n\nCooldown: 5 Rounds.",
+   "Actions": [
+    "Kneecapped shot"
+   ]
+  },
+  {
+   "name": "Natural Fishermen",
+   "Level_req": 1,
+   "Dexterity_req": 7,
+   "Description": "Perhaps you were a fish in your previous life. You sure know what makes a fish tick.\n\nIncreases your chance of catching rare fish by +5%."
+  },
+  {
+   "name": "Ninja Looter",
+   "Description": "Reduces pick-pocketing time by 50%. Also reduces suspicion raised when pick-pocketing by 25% when hidden from the target.",
+   "Cost": 1,
+   "Stealth_req": 35
+  },
+  {
+   "name": "Pack Nurbal",
+   "Cost": 1,
+   "Bonuses": {
+    "Max Weight": 30
+   },
+   "Description": "Increases carry capacity by 30."
+  },
+  {
+   "name": "Parry",
+   "Level_req": 4,
+   "Dexterity_req": 6,
+   "One_Handed_req": 45,
+   "Bonuses": {
+    "Mechanical Armor": 1
+   },
+   "Description": "While holding a sword or a knife and no shield, increases your Mechanical Armor by +1. Additionally, this feature grants you the ability to throw a sword or knife at targets up to 4 hexes away, dealing +2 additional damage. \n\nThe precision of this attack is dependent on your throwing skill and costs 1 Action to perform. ",
+   "Actions": [
+    "Blade Toss"
+   ]
+  },
+  {
+   "name": "Philosophy [I]",
+   "Description": "Dipping your feet into Philosophy has given you a fresh outlook into life. \n\nIncreases your Resolve by 15, and slows down the rate at which the unspeakable things penetrate your mind.",
+   "Cost": 1,
+   "Willpower_req": 7
+  },
+  {
+   "name": "Philosophy [II]",
+   "Description": "You might not be a fully trained philosopher, but you have a good grasp of the essentials\n\nIncreases your Resolve by 30, and further slows down the rate at which the unspeakable things penetrate your mind.",
+   "Cost": 1,
+   "Willpower_req": 7,
+   "Feat_req": [
+    "Philosophy [I]"
+   ]
+  },
+  {
+   "name": "Philosophy [III]",
+   "Description": "You are starting to put the pieces together.... There might yet be some meaning behind this wretched existence.\n\nDipping your feet into Philosophy has given you a fresh outlook into life. \n\nIncreases your Resolve by 45, and makes it nearly impossible for unspeakable things penetrate your mind.",
+   "Cost": 1,
+   "Willpower_req": 7,
+   "Feat_req": [
+    "Philosophy [II]"
+   ]
+  },
+  {
+   "name": "Point Shot",
+   "Cost": 1,
+   "Level_req": 3,
+   "Dexterity_req": 6,
+   "Perception_req": 6,
+   "SMGs_req": 45,
+   "Description": "You may perform a rapid burst of fire with an SMG. As an action, make an attack roll at [Difficult] difficulty. Then roll a 1d4. On a result of 1, you regain 1 Action Point.\n\nCooldown: 1 Round.",
+   "Actions": [
+    "Point'y shot"
+   ]
+  },
+  {
+   "name": "Power Management",
+   "Intelligence_req": 7,
+   "Energy_Weapons_req": 30,
+   "Description": "Electronical devices you create have 35% greater energy capacity."
+  },
+  {
+   "name": "Precision shot",
+   "Description": "You can perform an aimed shot with any single-target ranged weapon for a guaranteed critical hit. Consuming the weapons entire magazine in the process.\n\nCooldown: 3 Rounds.",
+   "Actions": [
+    "Aimed shot"
+   ],
+   "Perception_req": 8,
+   "Level_req": 1
+  },
+  {
+   "name": "Quick Pockets",
+   "Description": "Whenever you swap a weapon during combat, flip a coin. On heads, you regain an action point.",
+   "Dexterity_req": 8
+  },
+  {
+   "name": "Read or Write",
+   "Description": "Not everyone is capable of reading, writing, or both. With this Feature, you may read and write in your own native language and script.",
+   "Intelligence_req": 5
+  },
+  {
+   "name": "Spear Toss",
+   "Description": "Grants you the ability to throw a spear at targets up to 6 hexes away, dealing +2 additional damage. The precision of this attack is dependent on your throwing skill and costs 1 Action to perform.\n\nRetrieving the thrown spear afterwards can be down at no action point cost. ",
+   "Dexterity_req": 5,
+   "One_Handed_req": 25,
+   "Throwing_req": 25,
+   "Level_req": 2
+  },
+  {
+   "name": "Sprinter",
+   "Description": "As an action, you can activate the Sprint ability. Doubling your current movement until the end of your turn.",
+   "Actions": [
+    "Sprint"
+   ]
+  },
+  {
+   "name": "Thick Skull",
+   "Body_req": 10,
+   "Description": "Whenever you should be stunned, you're dazed Instead"
+  },
+  {
+   "name": "Trap Expert",
+   "Description": "Reduces the time required to arm traps by 25% and increases the detection difficulty of traps you set by 25%.",
+   "Level_req": 4,
+   "Dexterity_req": 6,
+   "Traps_req": 45
+  },
+  {
+   "name": "YELL!",
+   "Description": "You can issue an intimidating shout in an attempt to reduce combat readiness of surrounding enemies. Removing them also from Stealth. All affected enemies have their Mechanical & Chemical resistance reduced by -1 for 3 rounds.\n\nCooldown: 6 Turns.",
+   "Level_req": 2,
+   "Body_req": 6,
+   "Intimidate_req": 45,
+   "Actions": [
+    "Intimidating Shout"
+   ]
+  }
+ ],
+ "origin-feature": [
+  {
+   "name": "Feline Vision",
+   "Description": "After spending at least 1 minute within Dim light. You are granted the ability to see in dim light as though it were bright light, so you ignore the concealed condition due to dim light.\n\nHowever, being abruptly thrust into bright light without slowly acclimating will temporarily blind you for a round. Additionally, you also cannot see shades of red-orange hues, and most color within the world appears more murky than most.\n",
+   "Actions": [
+    "Catseye"
+   ]
+  }
+ ],
+ "career-feature": [
+  {
+   "name": "Merchants Eye",
+   "Description": "Characters with this skill have a practiced eye and can judge the worth of goods with a fair degree of accuracy. \n\nSkill checks made to deduce the value of an item are considered [Simple] to you.\n"
+  },
+  {
+   "name": "Read & Write",
+   "Description": "With this Feature, you may read and write in your own native language and script.",
+   "Intelligence_req": 5
+  }
+ ],
+ "career": [
+  {
+   "name": "Astrologer",
+   "Description": "Astrologers are widely consulted in the World for help during navigation and are respected professionals. I have heard There are some rivalry between Astrologers and Diviners, though this seldom deteriorates beyond name-calling. At least, I think so.",
+   "Bonuses": {
+    "Astronomy": 10,
+    "Navigation": 5,
+    "Dexterity": -1
+   },
+   "Features": [
+    "Read & Write"
+   ]
+  },
+  {
+   "name": "Biologist",
+   "Description": "Biology, some love it and some hate it. You? Absolutely adore it and made a career out of it. Unfortunately this love came at the cost of your social life, as not everyone wants to know why their body works the day that it does.\n",
+   "Features": [
+    "Read & Write"
+   ],
+   "Bonuses": {
+    "Unarmed": 5,
+    "Biology": 15,
+    "Chemistry": 5,
+    "Willpower": -2
+   }
+  },
+  {
+   "name": "Born Merchant",
+   "Description": "Dealing in anything that will show a profit, Merchants travel widely to acquire and transport goods and attend all the great urban markets. You were born with that potential, giving you an excellent ability to deduce an items market value.\n",
+   "Features": [
+    "Read & Write",
+    "Merchants Eye"
+   ],
+   "Bonuses": {
+    "Willpower": 1
+   }
+  },
+  {
+   "name": "Doctor",
+   "Description": "Being a doctor is a highly commendable field and I must express my high approval in your pursuit to bettering society. \n\nUnfortunately, I am also detecting a decline in your social ability.\n",
+   "Bonuses": {
+    "First Aid": 15,
+    "Biology": 5,
+    "Chemistry": 5,
+    "Willpower": -2
+   },
+   "Features": [
+    "Read & Write"
+   ]
+  },
+  {
+   "name": "Lemon",
+   "Bonuses": {
+    "Body": -3,
+    "Dexterity": -3,
+    "Agility": -3,
+    "Intelligence": -3,
+    "Perception": -3,
+    "Willpower": -3,
+    "Crit Range": 15
+   },
+   "Description": "You never really were good at anything In life, and all attempts at finding your 'Spark' resulted in quickly abandoning those dreams in pursuit for the next subject which caught your attention.\n\nOn very rare occasions, however, you become hyper fixated and can quite easily solve a problem in the seemingly most strange of scenarios.\n\nAs a Lemon, you have a 15% increased chance to critically succeed on any skill check you make."
+  },
+  {
+   "name": "Medical Student",
+   "Features": [
+    "Read & Write"
+   ],
+   "Bonuses": {
+    "Evasion": 5,
+    "Biology": 5,
+    "First Aid": 10,
+    "Body": -1
+   },
+   "Description": "Most have a career. Yours had hardly even begun before you ended up in this mess. All that running around on campus made you remarkably difficult to pin down, except your academic diet and lack of sleep has resulted in a decline in your overall health.\n"
+  },
+  {
+   "name": "Mercenary",
+   "Description": "Mercenaries, often abbreviated to mercs, are hired individuals that work for clients to do any kind of job.\n",
+   "Bonuses": {
+    "Max HP": 5,
+    "Mechanical Armor": 1,
+    "Assault Rifles": 5,
+    "Shotguns": 5,
+    "Intelligence": -2
+   }
+  },
+  {
+   "name": "Ship Mechanic",
+   "Bonuses": {
+    "Body": 1,
+    "Max HP": 2,
+    "Max Weight": 10,
+    "Mechanics": 10,
+    "Willpower": -2
+   },
+   "Description": "Remarkably handy around Ships. Your body also looks... Strong.\n\nAre you sure that sacrificing your social life was worth it?"
+  },
+  {
+   "name": "SOLO",
+   "Description": "They can call themselves whatever they want, but to the rest of the world they're simply solos. Solos are mercenaries who specialize, and have been infused with VIS. Giving them enhanced abilities at a cost.\n\nAs a Solo, your base attributes are all increased by +1. However, you are restricted to Melee weapons only, and any attempts to use VIS will result in an immediate explosion.\n",
+   "Bonuses": {
+    "Body": 1,
+    "Dexterity": 1,
+    "Agility": 1,
+    "Intelligence": 1,
+    "Perception": 1,
+    "Willpower": 1,
+    "Assault Rifles": -999,
+    "Heavy Firearms": -999,
+    "Shotguns": -999,
+    "Pistols": -999,
+    "SMGs": -999,
+    "Crossbows": -999,
+    "Sniper Rifles": -999
+   }
+  },
+  {
+   "name": "Student",
+   "Description": "There are many Students receiving formal tuition at the university establishments. By doing so, they have the opportunity to learn many new skills and to progress into a variety of lucrative and respected careers. \n\nMany Students, however, tend to forego these opportunities in favour of broadening their range of social activities and developing their less intellectual appetites.",
+   "Bonuses": {
+    "Intelligence": 1,
+    "Willpower": 2,
+    "Body": -2
+   },
+   "Features": [
+    "Read & Write"
+   ]
+  },
+  {
+   "name": "Tech junkie",
+   "Description": "You Love everything tech. From strange VIS weapons to basic electronics at the cost of basic organizational skills.",
+   "Bonuses": {
+    "One-Handed": 5,
+    "Electronics": 5,
+    "Mechanics": 5,
+    "Energy Weapons": 5,
+    "Deep Search": -10
+   }
+  }
+ ],
+ "origin": [
+  {
+   "HP": 6,
+   "Movement": 6,
+   "name": "Alyara",
+   "Description": "Curious and gregarious wanderers, Alyara combine the features of felines and humanoids in both appearance and temperament. \n\nThey enjoy learning new things, collecting new tales and trinkets, and ensuring their loved ones are safe and happy. Alyara view themselves as the chosen guardians of natural places in the world and are often recklessly brave, even in the face of overwhelming opposition. They believe that strong communities, breadth of experience, and continual self-improvement aid them in this fight.\n\nAs quick as their reflexes are, Alyara have quicker tempers, shifting from effusive glee to aggrieved fury in an instant. Like mundane felines, Alyara involuntarily purr when pleased and growl when surprised or angry.",
+   "Features": [
+    "Feline Vision"
+   ],
+   "Bonuses": {
+    "Dexterity": 1,
+    "Willpower": 1,
+    "Perception": -2
+   }
+  },
+  {
+   "name": "Tahuk",
+   "Movement": 5,
+   "HP": 8,
+   "Description": "Tahuk' ambition, versatility, and exceptional potential have led to their status as the world's predominant ancestry before the Great Expanse. Their empires and nations were once vast, sprawling things, and their citizens carve names for themselves with the strength of their sword arms and their control over VIS. \n\nTahukian is diverse and tumultuous, running the gamut from nomadic to imperial, sinister to saintly. Many of them venture forth to explore, to map the expanse of the world, to search for long-lost treasure, or to lead mighty armies to conquer their neighbors—for no better reason than because they can. Today, however, Tahuk are known as the least populous people of the black sea due to centuries of infighting leaving them in a weakened state. Having never fully recovered in time for the Great Expanse.\n\nSome would argue that this was a curse. A blight placed upon them as revenge for what they had done. Anything to deny responsibility over their own history.",
+   "Bonuses": {
+    "Body": -1,
+    "Dexterity": 1,
+    "Willpower": 1,
+    "Crit Range": 1
+   }
+  }
+ ],
+ "action": [
+  {
+   "name": "Aimed shot",
+   "Description": "You can perform an aimed shot with any single-target ranged weapon for a guaranteed critical hit. Consuming the weapons entire magazine in the process.\n\nCooldown: 3 Rounds."
+  },
+  {
+   "name": "Blade Toss",
+   "Action_Cost": 1,
+   "Range": "4",
+   "Roll": "Throwing",
+   "Description": "Grants you the ability to throw a spear at targets up to 6 hexes away, dealing +2 additional damage. The precision of this attack is dependent on your throwing skill and costs 1 Action to perform."
+  },
+  {
+   "name": "Catseye",
+   "Roll": "Deep Search",
+   "Description": "You may spend an action to make a Deep Search check with advantage, replacing your normal Deep Search roll. If you succeed, the result is considered a Critical Success.\n\nCooldown: Once per Rest.",
+   "Uses": 1
+  },
+  {
+   "name": "Heavy Swing",
+   "Description": "You can perform a guaranteed unarmed or fist weapon attack that deals 200% damage at the cost of all of your action points this turn.\n\nCooldown: 3 Rounds.",
+   "Action_Cost": 3,
+   "Range": "1"
+  },
+  {
+   "name": "Intimidating Shout",
+   "Description": "You can issue an intimidating shout in an attempt to reduce combat readiness of surrounding enemies. Removing them also from Stealth. All affected enemies have their Mechanical & Chemical resistance reduced by -1 for 3 rounds.\n\nCooldown: 6 Rounds.",
+   "Range": "2",
+   "Action_Cost": 1
+  },
+  {
+   "name": "Kneecapped shot",
+   "Description": "An attack with pistols that does normal weapon damage, and applies [Bleed I] and removes all movement points for the same duration.\n\nCooldown: 5 Rounds.",
+   "Roll": "Pistols",
+   "Action_Cost": 1
+  },
+  {
+   "name": "LowBall",
+   "Description": "You can perform a special melee attack. In replacement of a regular unarmed strike, you can spend an extra action to deal an additional 1d4 damage and stuns living targets for 1 round. If the target is human male, it's stunned for 2 rounds instead.\n\nThis attack can be performed regardless of equipped weapon. The damage instead deals only 1d4 [Mechanical] Damage.\n\nCooldown: 6 Rounds.",
+   "Range": "1",
+   "Action_Cost": 1,
+   "Roll": "Unarmed",
+   "Damage": "1d4"
+  },
+  {
+   "name": "Point'y shot",
+   "Description": "You may perform a rapid burst of fire with an SMG. As an action, make an attack roll at [Difficult] difficulty. Then roll a 1d4. On a result of 1, you regain 1 Action Point.\n\nCooldown: 1 Round.",
+   "Action_Cost": 1,
+   "Roll": "SMGs"
+  },
+  {
+   "name": "Sprint",
+   "Action_Cost": 1,
+   "Uses": 1,
+   "Description": "As an action, you can activate the sprint ability. Doubling your current movement.\n\nCooldown: Once per Rest."
+  }
+ ],
+ "weapon": [],
+ "armor": [],
+ "item": [],
+ "condition": [],
+ "spell": [],
+ "crucible": [],
+ "journal": [
+  {
+   "name": "[RULE] Advantage",
+   "Description": "Whenever you have advantage on a roll, you may swap the positions of the dice.\n\nFor example: A 52 becomes a 25 or vice versa.\n",
+   "Category": "Handout"
+  },
+  {
+   "name": "[RULE] Concealed",
+   "Description": "You are difficult for one or more creatures to see due to thick fog or some other obscuring feature. You can be concealed to some creatures but not necessarily others. \n\nWhile concealed, you can still be observed, but you're tougher to target. If a creature attempts to target you with an attack, spell, or other effect while you're considered Concealed to them, they must do so with a [Difficult] Penalty applied to their roll. Area effects aren't subject to this flat check.",
+   "Category": "Handout"
+  },
+  {
+   "name": "[RULE] Cover",
+   "Description": "When you're behind an obstacle that could block weapons, guard you against explosions, and make you harder to detect, you're typically behind cover. Cover can be divided into three distinct types which you can read below.\n\n⌬ Lesser\n⌬ Standard\n⌬ Greater.\n\nEach type has their advantages and disadvantages, and are rarely static. So unfortunately I cannot accurately give you an exact value, but, I can provide you an example. Lesser Cover would be something akin to a barrel, perhaps a toppled table. I could see that making it rather [Difficult] To hit you. \n\nWhilst a stone barrier would be much harder, and you'd have more wiggle room, might be [Challenging] to shoot, but only [Difficult] with a grenade. Think carefully about where you take cover, because remaining still for too long can result in you getting flanked or as I stated earlier, a well timed explosive excels at flushing people out from hiding.\n\nTo take cover, you simply need to use the [Take Cover] Action in your action menu. Should be pretty simple, right?",
+   "Category": "Handout"
+  },
+  {
+   "name": "[RULE] Vita-Chamber",
+   "Description": "Vita-chamber's act almost like a wardrobe. Step inside, and you may change certain aspects about yourself. They are there for your convenience, so I would advise using them given the chance. Though, after each use they do require at least a week before they may be used again.\n\nWhich is..... Less convenient. Sorry.\n\nThe Following may be changed:\n⌬ Attribute Scores\n⌬ Skill Point Distribution\n⌬ Career",
+   "Category": "Handout"
+  },
+  {
+   "name": "[RULE] Vitals",
+   "Description": "Vitals are Important. \nUnfortunately, there are also a lot of things that wish to dimmish those vitals. \nYour survivability is built on the back of these core values, so I would appreciate it if you take care in keeping them at an appropriate level.\n\n\n⌬ - HP:\nThis value correlates to your body, and its ability to run at an optimal level. In the event that this value were to drop, you will enter a state know as [Dying] Which I would urge you to amend immediately. Should you find yourself in this state due to some unforeseen circumstance, you will have 3 rounds to seek immediate medical attention, otherwise you life will be forfeit. \n\n⌬ - Armor (MECHANICAL)\nMechanical armor Is a value which dictates your ability to withstand physical based effects. This can range from firearms, explosions, and heavy attacks such as from Sledgehammers. Each point of Armor reduces the damage you would take by a flat value. \n\nFor example, If you have a total of six armor points, you would reduce the damage of an attack by six total points. However, armor cannot stop all damage. In the event you would reduce the damage you take completely, you will always take one point of damage equal to each dice rolled with the attack. \n\nWith this fact, I would advise that armor to be used as a means of preventing heavy amounts of damage, rather than continuous fire.\n\n\n⌬ - Armor (Chemical)\nChemical armor, much like its physical counterpart, follows a similar line of logic. Each point reducing the damage you would take by a flat value. The Difference, In this case would be what type it would block. As Chemical Armor is best suited for more defensive means against elemental based attacks. Some examples would be:\n- Heat\n- Cold\n- Electricity\n- Acid\n- Energy\n- Bio\n- Radiation\n\n\n\n⠀⠀⠀⠀⠲⢌⡜⢂⠀⠀⠀⠀⠀⠳⣄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠃⠀⠀⠀⠀⠀⢠⠁⠀⠀⠀⢀⠃⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠂⠐⣼⠁⡽⣾\n⠀⠐⡀⡄⠀⠐⠐⠂⠀⠀⠀⠀⠀⠀⠓⠂⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣸⠀⠀⠀⠀⠀⠀⠂⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡼⠃⠜⣼⣿\n⠀⠄⠀⠈⢄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡏⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠀⠊⠀⠀⠜⣼⣿\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢊⢾⣿\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡡⣣⣿⣿\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⣾⣿⣿⣿\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣴⣿⣿⣿⣿⣿\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣼⣿⣿⣿⣿⣿⣿⣿\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣠⣤⣶⣿⣿⡿⣿⣿⣿⣿⣿⣿⣿\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠁⠲⣦⣀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢶⣿⣿⣿⣿⣿⣿⣷⢯⢿⣟⡷⢯⣿⣿⣿⣿\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠠⣀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠻⣧⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠐⣿⣿⣿⣿⣿⣿⣿⣯⣟⡾⣭⢻⣽⡿⣿⡿\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣀⡾⢭⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢹⣿⡔⣆⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⣿⣿⣿⣿⣿⣿⡷⣾⢿⡹⣧⣟⣹⢷⡿\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠤⣙⠌⣽⣭⣼⢇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⣿⣿⡘⣧⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⣿⣿⣿⣿⣯⢻⡽⢏⣳⡱⡾⣧⣟⡼\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠐⣀⠚⢆⣺⢶⡟⡵⣀⠀⠀⠀⠀⠀⠀⠀⠀⢰⣿⣿⣧⢹⣷⣄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⣿⣿⣿⣿⡷⣬⢃⢖⡳⡽⢶⡹⣞\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢌⡙⣇⣖⣪⡻⡥⣭⣳⣤⣀⡀⠀⠀⣀⣠⣿⣿⣿⣿⢸⣿⣿⣦⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⣿⣿⣿⣮⡱⢊⠦⡹⡙⢦⡛⢶\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡐⣈⠐⠀⡀⠀⠀⠀⠀⠒⢈⣔⡵⢪⡗⡡⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⢸⣿⣿⣿⣷⡜⢠⡀⠀⠀⠀⠀⠀⠀⠀⠈⣿⣿⡟⠣⢀⠆⠑⡈⠆⡙⠦\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠐⠠⢂⡝⢠⠐⡀⠀⠀⠀⠀⠑⢌⡵⣋⡾⢹⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠃⣼⣿⣿⣿⣿⡎⠷⠃⠀⠀⠀⠀⠀⠀⠀⠀⠛⠋⠀⠁⠀⠀⠀⢀⠂⢉⠖\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠌⡐⠡⠜⣥⣓⢌⢆⣀⠀⠀⠀⠈⠛⢥⣷⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠃⣰⣿⣿⡿⠋⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠐⡀⠂⠄⠠⢈⠰⢌\n⠀⠀⠀⠀⠀⠀⠀⠀⠠⠀⠄⡑⢎⠖⣬⣶⣷⣌⠶⣄⡀⠀⠀⠀⠉⠛⠻⠿⢿⢿⡿⠿⠿⠛⠉⠀⣴⡿⠟⠉⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢐⠂⠀⠀⠀⡀⠂⠔⣡⠎⡰⢡⡚⢆\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠘⡈⠞⡬⣳⣿⣿⣿⣿⣮⡟⢴⣤⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠊⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠣⠀⠀⠀⠠⢁⠜⡰⣃⢆⠧⣙⢮\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠁⠂⢑⠨⢒⠭⣛⡟⣷⣯⠿⣽⡿⢸⣭⣟⣳⢶⡲⠤⠐⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⢀⠀⠀⠀⠁⠀⠀⠐⡈⢄⠱⣘⢎⠳⣍⢾\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠀⠌⠂⠂⠑⠌⠉⠁⠊⠡⠉⠀⠒⠈⠉⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠂⡆⠄⢪⢜⣡⢂⠀⠀⠀⠐⢀⠂⡍⢢⠎⡱⣜⣫\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⡰⣁⢖⡨⣞⣭⠚⡄⠀⠀⠀⠈⠲⡡⠎⢴⠣⣙⡻\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢄⢠⡀⠀⠀⠀⠱⢮⣳⣿⣾⣝⡰⠁⡌⠐⡠⢄⡑⢋⡶⣩⢗⣻\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢄⠂⣍⣒⡮⣵⣧⢦⣀⠀⠀⠙⠿⣿⣎⡱⣩⠐⣣⢘⢤⡓⣮⢷⣙⡞⣶\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡄⢂⢩⢆⡻⣴⣯⣷⣿⣿⣿⣿⣿⣄⠀⠢⠈⠳⣥⠣⣝⢦⡹⢮⡽⣽⣻⣽⣾⣽\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⣐⢰⣢⣰⣏⣾⣽⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣄⢀⣄⠀⠳⣼⣯⣟⣿⣿⣿⣿⣿⣽⣾\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⠀⠀⠀⠀⢹⣆⣿⣷⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣧⡉⢟⡦⠙⣳⡯⢿⣿⣿⣿⣿⣿⣿\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡔⢦⡹⡄⠈⠄⢠⢻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣮⣿⣷⠘⣿⣿⣿⣿⣿⣿⣿⣿\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡀⢢⢙⣬⣳⣿⣷⠀⢎⡀⢎⣻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣶⣿⣿⣿⣿⣿⣿⣿⣿\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠂⠌⣆⣳⠾⣵⣿⣿⣧⠈⡴⠘⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠌⣂⠙⡜⣒⣯⣿⣿⣿⣿⣿⡄⢰⡁⣹⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿\n⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠖⠤⢓⣬⣓⡼⣾⣳⣿⣿⣿⣧⠀⢧⢁⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿\n\nI do mean this when I say ☞ \"Please, do not die.\"\n",
+   "Category": "Handout"
+  },
+  {
+   "Category": "Quest",
+   "Session": 0,
+   "Status": "Active",
+   "name": "Where am I",
+   "Description": "You awaken to find yourself aboard a large astrological structure floating In the depths of Deep Space. Perhaps It is time to find where you are?"
+  }
+ ]
+}
