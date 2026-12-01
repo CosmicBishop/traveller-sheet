@@ -86,7 +86,7 @@
    </div>
    <div class="port">
     <div id="pnone" class="noimg">[ no signal ]</div><img id="pimg" alt="Character portrait" hidden>
-    <label class="btn">Upload portrait <input type="file" id="pfile" accept="image/*" hidden></label>
+    <label class="btn" tabindex="0" role="button">Upload portrait <input type="file" id="pfile" accept="image/*" hidden></label>
    </div>
   </div>
  </section>
@@ -182,7 +182,7 @@
   <div class="btns"><select id="chars" aria-label="Switch character"></select><button id="newc">+ New</button><button id="dupc">Duplicate</button><button id="delc">Delete</button></div>
   <div class="sub">Changes save automatically, but only in this browser. <b>Back up all</b> saves every character in one file; open that file to restore them, on this device or another. <b>Download</b> saves just the current character. A <b>share link</b> carries one character (without its portrait) to another device or player.</div>
   <div id="bkinfo" class="sub" role="status"></div>
-  <div class="btns"><button id="bkall">⤓ Back up all</button><button id="dl">⤓ Download current</button><button id="share">Copy share link</button><label class="btn">⤒ Open file… <input type="file" id="cfile" accept=".json,application/json" hidden></label><span id="msg" class="sub" role="status"></span></div>
+  <div class="btns"><button id="bkall">⤓ Back up all</button><button id="dl">⤓ Download current</button><button id="share">Copy share link</button><label class="btn" tabindex="0" role="button">⤒ Open file… <input type="file" id="cfile" accept=".json,application/json" hidden></label><span id="msg" class="sub" role="status"></span></div>
   <textarea id="io" rows="5" spellcheck="false" placeholder="Character JSON" aria-label="Character JSON"></textarea>
   <div class="btns"><button id="exp">Export as text</button><button id="imp">Import text</button></div>
  </section>
@@ -190,7 +190,7 @@
   <div class="ch"><span>LIBRARY</span><span id="lcount"></span></div>
   <div class="sub">On the website the library loads by itself every time the sheet opens, so you always have the GM’s latest. To try a different library, open the exporter’s .json file or paste its JSON here; it lasts until the sheet is reopened.</div>
   <textarea id="lib" rows="6" spellcheck="false" aria-label="Library JSON"></textarea>
-  <div class="btns"><button id="loadlib">Load library</button><label class="btn">⤒ Open file… <input type="file" id="lfile" accept=".json,application/json" hidden></label><span id="lmsg" class="sub"></span></div>
+  <div class="btns"><button id="loadlib">Load library</button><label class="btn" tabindex="0" role="button">⤒ Open file… <input type="file" id="lfile" accept=".json,application/json" hidden></label><span id="lmsg" class="sub"></span></div>
   <div class="btns"><label class="btn"><input type="checkbox" id="gmmode"> GM mode</label><span class="sub" style="margin:0">Shows a Library tab for making feats, actions, weapons and the rest of the game library.</span></div>
  </section>
  <!-- GM library editor (js/gm.js). Only shown with GM mode on; edits are a draft saved in this browser. -->
@@ -201,7 +201,7 @@
   <div id="gmwarn" class="sub gmwarn"></div>
   <div class="ch" style="margin-top:14px"><span>PUBLISH</span></div>
   <div class="sub">Edits save in this browser as a draft. <b>Try on this sheet</b> to play with it; <b>Download library.json</b>, put it in the traveller-sheet folder and push to give it to your players. Journal entries that aren’t revealed stay out of the download.</div>
-  <div class="btns"><button id="gmtry">Try on this sheet</button><button id="gmdl">⤓ Download library.json</button><button id="gmbk">Back up draft</button><label class="btn">⤒ Open file… <input type="file" id="gmfile" accept=".json,application/json" hidden></label><button id="gmreset">Start again from the site’s library</button></div>
+  <div class="btns"><button id="gmtry">Try on this sheet</button><button id="gmdl">⤓ Download library.json</button><button id="gmbk">Back up draft</button><label class="btn" tabindex="0" role="button">⤒ Open file… <input type="file" id="gmfile" accept=".json,application/json" hidden></label><button id="gmreset">Start again from the site’s library</button></div>
   <div id="gmmsg" class="sub" role="status" aria-live="polite"></div>
  </section>
  <div class="foot"><span class="k">[traveller@terminal ~]$</span> <button id="pwr">Power off</button></div>

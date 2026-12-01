@@ -58,7 +58,8 @@ const empty=d=>Object.values(d).every(a=>!a.length);
 function draft(){if(!D){const s=LS.get(DRAFT_KEY);if(s){D=tidy(s);edited=true}else D=tidy(clone(L.by||{}))}
  else if(!edited&&empty(D)&&Object.keys(L.all).length)D=tidy(clone(L.by));
  return D}
-const saveDraft=()=>{edited=true;LS.set(DRAFT_KEY,D)};
+// Storage full: say so, as the sheet does for characters, rather than lose edits silently on the next reload
+const saveDraft=()=>{edited=true;if(!LS.set(DRAFT_KEY,D))msg("!! Couldn’t save the draft: this browser’s storage is full. Use Back up draft now.")};
 const list=()=>draft()[gtype];
 const cur=()=>list()[gsel];
 const names=t=>draft()[t].map(e=>e.name);
@@ -89,11 +90,11 @@ const LINKS=[["Actions",()=>"action"],["Features",g=>g==="career"?"career-featur
  ["Career_req",()=>"career"],["Feat_req",()=>"feat"],["Apply",()=>"condition"]];
 // Every entry whose link fields name this one: [{g, i, e, field}]
 function usedBy(t,name){const d=draft(),out=[],q=norm(name);
- for(const[g]of TYPES)d[g].forEach((e,i)=>{for(const[f,tgt]of LINKS)if(tgt(g)===t&&[].concat(e[f]||[]).some(n=>norm(n)===q))out.push({g,i,e,field:f})});
+ for(const[g]of TYPES)d[g].forEach((e,i)=>{for(const[f,tgt]of LINKS)if(tgt(g)===t&&[].concat(e[f]||[]).some(n=>norm(nm(String(n)))===q))out.push({g,i,e,field:f})});
  return out}
 // Swap one name for another in those fields (to "" removes it); a field left empty is dropped
 function relink(t,from,to){let n=0;
- for(const{e,field}of usedBy(t,from)){const v=[].concat(e[field]).flatMap(x=>norm(x)===norm(from)?(to?[to]:[]):[x]);n++;
+ for(const{e,field}of usedBy(t,from)){const v=[].concat(e[field]).flatMap(x=>norm(nm(String(x)))===norm(from)?(to?[to]:[]):[x]);n++;
   if(v.length)e[field]=v;else delete e[field]}
  return n}
 // Types characters keep by name in their own saves, which the editor can't reach
@@ -104,7 +105,8 @@ function checks(){const d=draft(),out=[],owner={};
  const add=(t,i,m)=>out.push({t,i,m});
  for(const[t]of TYPES)if(t!=="journal")d[t].forEach((e,i)=>{(owner[norm(e.name)]||=[]).push([t,i])});
  for(const[t]of TYPES)d[t].forEach((e,i)=>{
-  const has=(g,n)=>d[g].some(x=>norm(x.name)===norm(n));
+  // (old Obsidian [[Name|alias]] links count as the plain name, the way the sheet reads them)
+  const has=(g,n)=>d[g].some(x=>norm(x.name)===norm(nm(String(n))));
   if(t!=="journal"&&owner[norm(e.name)].length>1)add(t,i,`the name is also used by ${owner[norm(e.name)].filter(([g,j])=>g!==t||j!==i).map(([g])=>ONE[g]).join(", ")}; the sheet only keeps one`);
   if(e.Skill!=null&&!SKILLS.includes(e.Skill))add(t,i,`Skill “${e.Skill}” isn’t on the sheet, so attacks can’t roll`);
   if(e.Roll!=null&&!SKILLS.includes(e.Roll))add(t,i,`Roll “${e.Roll}” isn’t on the sheet, so it can’t roll`);
@@ -122,7 +124,15 @@ function checks(){const d=draft(),out=[],owner={};
   for(const k of Object.keys(e.Bonuses||{}))if(!KNOWN.has(norm(k)))add(t,i,`the bonus “${k}” isn’t something the sheet knows, so it’s ignored`);
   if(t==="action"&&!["feat","origin-feature","career-feature"].some(g=>d[g].some(f=>[].concat(f.Actions||[]).some(n=>norm(n)===norm(e.name)))))
    add(t,i,"no feat or feature grants it yet, so no one can use it");
-  if(t==="journal"&&e.Revealed!==true)add(t,i,"not revealed, so it stays out of the download");});
+  if(t==="journal"&&e.Revealed!==true)add(t,i,"not revealed, so it stays out of the download");
+  // A feature reaches characters through its origin/career (Granted by) or that origin/career's Features list
+  if(t==="origin-feature"||t==="career-feature"){const p=t.split("-")[0],req=p==="origin"?"Origin_req":"Career_req";
+   if(!(e[req]&&[].concat(e[req]).length)&&!d[p].some(o=>[].concat(o.Features||[]).some(n=>norm(nm(String(n)))===norm(e.name))))
+    add(t,i,`no ${p} grants it (no “Granted by”, and no ${p} lists it), so no one can get it`)}
+  // Requirements the sheet doesn't understand are ignored there, so flag them (e.g. a misspelt attribute)
+  for(const k of Object.keys(e))if(/_req$/.test(k)){const q=norm(k.slice(0,-4));
+   if(!["level","origin","career","feat"].includes(q)&&!ATTRS.some(a=>norm(a)===q)&&!SKILLS.some(s=>norm(s)===q||norm(s.replace("&","and"))===q))
+    add(t,i,`the requirement “${k}” isn’t Level, an attribute, a skill, a feat, an origin or a career, so the sheet ignores it`)}});
  return out}
 
 // ---------- the library players get: tidy, sorted, hidden journal entries left out ----------
@@ -139,6 +149,9 @@ function control(e,[k,kind,label]){const v=e[k],id="gmf-"+k;
  if(kind==="text"){const sug=[...new Set(list().map(x=>x[k]).filter(x=>x!=null&&x!==""))];
   return wrap(`<input type="text" id="${id}" data-gmk="${k}" value="${esc(v??"")}"${sug.length?` list="${id}-l"`:""}>`+(sug.length?`<datalist id="${id}-l">${sug.map(s=>`<option value="${esc(s)}">`).join("")}</datalist>`:""))}
  if(kind==="bool")return `<label class="btn gmbool"><input type="checkbox" data-gmk="${k}" data-gmt="bool"${v===true?" checked":""}> ${esc(label)}</label>`;
+ // A "Granted by" naming several origins/careers (the sheet allows that) is shown as tick boxes, so none are lost
+ if(kind.startsWith("parent:")&&[].concat(v||[]).length>1){const all=names(kind.slice(7)),chosen=[].concat(v).map(String);
+  return `<div class="gmsec"><b>${esc(label)}</b><div class="gmpicks">${[...new Set([...all,...chosen])].map(n=>`<label class="btn"><input type="checkbox" data-gmpick="${k}" value="${esc(n)}"${chosen.some(c=>norm(c)===norm(n))?" checked":""}> ${esc(n)}</label>`).join("")}</div></div>`}
  if(kind.startsWith("choose:")||kind.startsWith("parent:")){const parent=kind.startsWith("parent:"),opts=parent?names(kind.slice(7)):CHOICES[kind.slice(7)],val=parent?[].concat(v||[])[0]||"":v??"";
   return wrap(`<select id="${id}" data-gmk="${k}" data-gmt="${parent?"parent":"choose"}"><option value="">—</option>${opts.map(o=>`<option${o===val?" selected":""}>${esc(o)}</option>`).join("")}${val&&!opts.includes(val)?`<option selected>${esc(val)}</option>`:""}</select>`)}
  return ""}
@@ -164,7 +177,7 @@ function render(){if(tab!=="gm")return;const d=draft(),q=norm($("#gmq").value||"
    `<div class="gmgrid">${specs.filter(s=>!s[1].startsWith("pick:")).map(s=>control(e,s)).join("")}</div>`+
    specs.filter(s=>s[1].startsWith("pick:")).map(s=>picks(e,s)).join("")+
    (WITH_REQS.has(gtype)?`<div class="gmsec"><b>Requirements</b>${rRows.map((r,i)=>`<div class="gmrow"><select data-gmr="${i}" data-gmrf="k" aria-label="Requirement kind">${(levelField()?["Attribute","Skill","Feat"]:["Level","Attribute","Skill","Feat"]).map(o=>`<option${o===r.k?" selected":""}>${o}</option>`).join("")}</select>`+
-     (r.k==="Level"?"":`<select data-gmr="${i}" data-gmrf="t" aria-label="Requirement"><option value="">—</option>${(r.k==="Attribute"?ATTRS:r.k==="Skill"?SKILLS:names("feat")).map(o=>`<option${o===r.t?" selected":""}>${esc(o)}</option>`).join("")}</select>`)+
+     (r.k==="Level"?"":`<select data-gmr="${i}" data-gmrf="t" aria-label="Requirement"><option value="">—</option>${(()=>{const l=r.k==="Attribute"?ATTRS:r.k==="Skill"?SKILLS:names("feat");return l.map(o=>`<option${o===r.t?" selected":""}>${esc(o)}</option>`).join("")+(r.t&&!l.includes(r.t)?`<option selected>${esc(r.t)}</option>`:"")})()}</select>`)+
      (r.k==="Feat"?"":`<input type="number" data-gmr="${i}" data-gmrf="v" value="${r.v??""}" placeholder="${r.k==="Skill"?"base %":"value"}" aria-label="Value">`)+
      `<button data-gmrdel="${i}" aria-label="Remove requirement">×</button></div>`).join("")}<div class="sub" style="margin:0">Attributes use the score, skills their base %.</div><button data-gmradd>+ Requirement</button></div>`:"")+
    (WITH_BONUS.has(gtype)?`<div class="gmsec"><b>Bonuses</b>${bRows.map((r,i)=>`<div class="gmrow"><select data-gmb="${i}" data-gmbf="t" aria-label="Bonus to"><option value="">—</option>${targetOpts(r.t)}${r.t&&![...ATTRS,...STATS,...SKILLS,...CRITS].includes(r.t)?`<option selected>${esc(r.t)}</option>`:""}</select><input type="number" data-gmb="${i}" data-gmbf="v" value="${r.v??""}" placeholder="+1" aria-label="Amount"><button data-gmbdel="${i}" aria-label="Remove bonus">×</button></div>`).join("")}<button data-gmbadd>+ Bonus</button></div>`:"")+
@@ -182,8 +195,12 @@ const select=(t,i)=>{gtype=t;gsel=i;rowsFor="";renaming=null;render()};
 // Renaming: the name links point at, noted when an entry is opened (render). Links follow once the new name is
 // finished (on leaving the field), not letter by letter, so a half-typed name can't grab another entry's links.
 function finishRename(){const r=renaming;renaming=null;if(!r)return;const x=draft()[r.t][r.i];if(!x)return;
- const to=x.name.trim(),from=r.name;if(!to||norm(to)===norm(from))return;
- if(draft()[r.t].some((y,j)=>j!==r.i&&norm(y.name)===norm(to))){renaming=r;msg(`Another ${ONE[r.t]} is already called “${to}”, so links still point at “${from}”. Pick a different name.`);return}
+ const to=x.name.trim(),from=r.name;
+ // A rename that can't stand puts the old name back, so the entry, its name and its links always agree
+ const undo=m=>{x.name=from;saveDraft();render();msg(m)};
+ if(!to){undo(`An entry needs a name, so it’s still called “${from}”.`);return}
+ if(norm(to)===norm(from))return;
+ if(draft()[r.t].some((y,j)=>j!==r.i&&norm(y.name)===norm(to))){undo(`Another ${ONE[r.t]} is already called “${to}”, so this one is still “${from}”. Pick a different name.`);return}
  const n=relink(r.t,from,to);saveDraft();render();
  msg(`Renamed “${from}” to “${to}”`+(n?`, and updated ${n} entr${n===1?"y that uses":"ies that use"} it.`:".")+(ON_SHEETS.has(r.t)?" Characters that already have it keep the old name on their sheets.":""))}
 document.addEventListener("input",e=>{const t=e.target,d=t.dataset;if(!t.closest||!t.closest('[data-tab="gm"]'))return;
@@ -204,10 +221,12 @@ document.addEventListener("change",e=>{const t=e.target,d=t.dataset;
  if(t.id==="gmtype"){select(t.value,-1);return}
  if(t.id==="gmfile"){const f=t.files[0];t.value="";if(!f)return;
   f.text().then(s=>{let o;try{o=JSON.parse(s)}catch(err){msg(`Couldn’t read ${f.name}.`);return}
-   if(!o||typeof o!=="object"||Array.isArray(o)){msg(`${f.name} isn’t a library.`);return}
+   // A library has at least one list of entries by type; a character file or anything else is turned away
+   if(!o||typeof o!=="object"||Array.isArray(o)||!TYPES.some(([k])=>Array.isArray(o[k]))){msg(`${f.name} isn’t a library (it may be a character file).`);return}
    if(!confirm(`Replace the draft with ${f.name}?`))return;D=tidy(o);saveDraft();select(gtype,-1);msg(`Opened ${f.name}.`)});return}
  const x=cur();if(!x)return;
- if(d.gmt==="bool"){if(t.checked)x[d.gmk]=true;else delete x[d.gmk]}
+ // Revealed is kept as an explicit false: a missing flag means "revealed" for entries from the published library
+ if(d.gmt==="bool"){if(t.checked)x[d.gmk]=true;else if(d.gmk==="Revealed")x[d.gmk]=false;else delete x[d.gmk]}
  else if(d.gmt==="choose"){if(t.value)x[d.gmk]=t.value;else delete x[d.gmk]}
  else if(d.gmt==="parent"){if(t.value)x[d.gmk]=[t.value];else delete x[d.gmk]}
  else if(d.gmpick){const s=new Set([].concat(x[d.gmpick]||[]).map(String));if(t.checked)s.add(t.value);else[...s].forEach(n=>{if(norm(n)===norm(t.value))s.delete(n)});
@@ -232,7 +251,8 @@ document.addEventListener("click",e=>{const g=e.target.closest&&e.target.closest
    D=tidy(o||clone(L.by||{}));saveDraft();select(gtype,-1);msg(o?"Started again from the site’s library.":"Couldn’t reach the site, so started again from the library this sheet has.")})();return}
  const x=cur();if(!x)return;
  // Deleting something still in use names who uses it, and takes it out of them too so nothing is left pointing at it
- if(d.gmdel!==undefined){const u=usedBy(gtype,x.name);
+ // (If another entry of this type has the same name, the links are still good for it, so they stay)
+ if(d.gmdel!==undefined){const twin=list().some((y,j)=>j!==gsel&&norm(y.name)===norm(x.name)),u=twin?[]:usedBy(gtype,x.name);
   if(!confirm(u.length?`“${x.name}” is used by ${u.map(y=>y.e.name).join(", ")}. Delete it and take it out of ${u.length===1?"that entry":"those entries"}?`:`Delete “${x.name}” from the draft?`))return;
   const n=u.length?relink(gtype,x.name,""):0;list().splice(gsel,1);saveDraft();select(gtype,-1);
   msg(`Deleted ${x.name}`+(n?` and took it out of ${n} entr${n===1?"y":"ies"}.`:".")+(ON_SHEETS.has(gtype)?" Characters that already have it keep it on their sheets.":""));return}
@@ -247,4 +267,6 @@ document.addEventListener("keydown",e=>{const d=e.target.dataset;if((e.key==="En
 // ---------- GM mode ----------
 function showTabBtn(){const on=LS.get(ON_KEY)===true;$("#gmtab").hidden=!on;$("#gmmode").checked=on}
 showTabBtn();
+// The editor open in another tab or the installed app saved the draft: take its version instead of overwriting it later
+window.addEventListener("storage",e=>{if(e.key!==DRAFT_KEY||!e.newValue)return;try{D=tidy(JSON.parse(e.newValue));edited=true;rowsFor="";renaming=null;render();msg("The draft was changed in another window; showing that version.")}catch(err){}});
 })();

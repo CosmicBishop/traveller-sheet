@@ -84,11 +84,14 @@ MEM[IDX.cur]=S;
 // It also forgets characters the other copy deleted (their saved data is gone), except the one open here.
 function mergeIndex(){const st=LS.get("chars-v1");if(!st||!Array.isArray(st.list))return false;let changed=false;
  st.list.forEach(c=>{if(c&&c.id&&!IDX.list.some(x=>x.id===c.id)&&LS.get("char-"+c.id)){IDX.list.push({id:c.id,name:String(c.name||"")});changed=true}});
- const keep=IDX.list.filter(c=>c.id===IDX.cur||LS.get("char-"+c.id)!==null);
+ // A character this copy couldn't store (storage full) only lives in memory: keep it rather than mistake it for a deletion
+ const keep=IDX.list.filter(c=>c.id===IDX.cur||UNSAVED.has(c.id)||LS.get("char-"+c.id)!==null);
  if(keep.length!==IDX.list.length){IDX.list=keep;changed=true}
  return changed}
+const UNSAVED=new Set();
 const save=()=>{const c=IDX.list.find(c=>c.id===IDX.cur);if(c)c.name=S.name;MEM[IDX.cur]=S;mergeIndex();
- const ok=LS.set("char-"+IDX.cur,S)&&LS.set("chars-v1",IDX);$("#savewarn").hidden=ok};
+ const stored=LS.set("char-"+IDX.cur,S);if(stored)UNSAVED.delete(IDX.cur);else UNSAVED.add(IDX.cur);
+ const ok=stored&&LS.set("chars-v1",IDX);$("#savewarn").hidden=ok};
 window.addEventListener("storage",e=>{if(e.key==="chars-v1"&&mergeIndex())renderChars()});
 
 // Shorthand names for bonuses, written the way the library exporter also accepts them
@@ -176,9 +179,11 @@ function calc(dry){
  if(dry)return;
  // Keep stored values inside what the sheet shows. When a maximum drops (an item put away, a bonus removed),
  // HP and the barrier come down with it, so damage comes off the number on screen and re-readying an item
- // can't refill the barrier for free. Only once the library is loaded: without it the maximums aren't known.
- if(Object.keys(L.all).length){
-  if(hpKnown())S.hp=Math.max(0,Math.min(S.hp,hpMax(b)));
+ // can't refill the barrier for free. Not while a number is still being typed (a half-typed "+1" on the way to
+ // "+15" must not cut HP), and only when the library knows everything the character has: otherwise a missing
+ // entry would look like a lost bonus and wipe real HP or barrier.
+ if(!typing&&maxesKnown()){
+  S.hp=Math.max(0,Math.min(S.hp,hpMax(b)));
   S.barrier=Math.max(0,Math.min(S.barrier,barrierMax(b)));
   // A two-handed weapon in the main hand leaves nothing in the off hand (an imported save could say otherwise)
   const m=S.wpn.find(w=>w.hand==="main");
@@ -245,7 +250,14 @@ document.addEventListener("input",e=>{
  else if("temp" in d){if(v)S.temp[d.temp]=v;else delete S.temp[d.temp]}
  else if(t.id==="feats")S.feats=t.value;
  else return;
- update()});
+ // While typing, nothing is trimmed to a maximum; that happens once the field is left (the change listener below)
+ typing=true;try{update()}finally{typing=false}});
+document.addEventListener("change",e=>{const d=e.target.dataset||{};if("lvl" in d||"attr" in d||e.target.id==="feats")update()});
+let typing=false;
+// The library knows the origin, career, feats, worn armor, held weapons and conditions, so the maximums are real
+function maxesKnown(){if(!Object.keys(L.all).length||!hpKnown())return false;
+ const has=n=>!!W(n),byKind=(k,n)=>(L.by[k]||[]).some(x=>norm(x.name)===norm(n));
+ return(!S.career||byKind("career",S.career))&&S.got.feat.every(has)&&S.arm.every(has)&&inHand().every(x=>has(x.name))&&S.conds.every(n=>norm(n)==="dying"||has(n))}
 
 document.addEventListener("click",e=>{
  const n=e.target.closest(".nm");
@@ -288,8 +300,10 @@ function renderBackup(){const el=$("#bkinfo");if(!el)return;const t=LS.get("bk-v
 // A backup file adds every character in it (skipping exact copies already here); anything else is one character
 function importData(o,label){
  if(o&&o.type==="traveller-backup"&&Array.isArray(o.characters)){save();
-  const have=new Set(IDX.list.map(c=>JSON.stringify(MEM[c.id]||fix(LS.get("char-"+c.id)||DEF))));let n=0,skip=0,full=0;
-  o.characters.forEach(c=>{let f;try{f=fix(c)}catch(e){return}if(have.has(JSON.stringify(f))){skip++;return}
+  // Compare like with like: every character (in memory or stored) goes through fix() first, as the backup's do
+  const same=c=>JSON.stringify(fix(JSON.parse(JSON.stringify(c))));
+  const have=new Set(IDX.list.map(c=>same(MEM[c.id]||LS.get("char-"+c.id)||DEF)));let n=0,skip=0,full=0;
+  o.characters.forEach(c=>{let f;try{f=fix(c)}catch(e){return}if(have.has(same(f))){skip++;return}
    // A character that doesn't fit in storage isn't added at all, rather than reappearing blank after a reload
    const id=newId();if(!LS.set("char-"+id,f)){full++;return}IDX.list.push({id,name:f.name});MEM[id]=f;n++});
   LS.set("chars-v1",IDX);renderChars();
@@ -376,7 +390,8 @@ function renderJournal(){
  const shown=all.filter(x=>(jk==="all"||x.cat===jk)&&(!q||norm(x.title+" "+x.text+" "+(x.tags||"")).includes(q)));
  if(!shown.some(x=>x.key===jsel))jsel=shown[0]?shown[0].key:null;
  const x=shown.find(x=>x.key===jsel);
- if(x&&x.gm&&tab==="journal"&&!jseen.has(x.key)){jseen.add(x.key);LS.set("jseen-v1",[...jseen])}
+ if(x&&x.gm&&tab==="journal"&&jview!=="char"&&!jseen.has(x.key)){// only once the entry is actually on screen
+ jseen.add(x.key);LS.set("jseen-v1",[...jseen])}
  const unseen=all.filter(x=>x.gm&&!jseen.has(x.key)).length;
  $("#jbadge").textContent=unseen?` (${unseen})`:"";
  const ch=jview==="char";
@@ -485,13 +500,14 @@ document.addEventListener("change",e=>{
  if(t.id==="diff"){S.diff=+t.value;update()}
  else if(d.vis){const v=vis(d.vis);v[d.f]=Math.max(0,+t.value||0);if(v.cur>v.max)v.cur=v.max;update()}
  else if(t.id==="learn"&&t.value){S.spells.push(t.value);update()}
- else if(t.id==="cruc"&&t.value){const c=(L.by.crucible||[]).find(x=>x.name===t.value);
+ else if(t.id==="cruc"&&t.value){const c=(L.by.crucible||[]).find(x=>norm(x.name)===norm(t.value));// the browser tidies spaces in option values
   if(c){S.crucible=c.name;EL.forEach(([n])=>{const v=vis(n);v.max=+c["Vis_"+n+"_Max"]||0;if(v.cur>v.max)v.cur=v.max});update()}}});
 
 document.addEventListener("change",e=>{if(e.target.id==="fall"){S.showAll=e.target.checked;save();renderFeats();return}const d=e.target.dataset;if(d.pick){S[d.pick]=e.target.value.trim();
  // Choosing an origin sets the HP pool, so start the character at full health for it
  // (only when the origin is in the library: without it the max is unknown, and HP must be left alone)
- if(d.pick==="origin"&&originOf()){const prev=S.hp;S.hp=hpMax();hpChanged(prev)}update()}});
+ // (REQ is cleared first: the new origin can unlock features with HP bonuses, which the old cache wouldn't know)
+ if(d.pick==="origin"&&originOf()){const prev=S.hp;REQ=null;S.hp=hpMax();hpChanged(prev)}update()}});
 document.addEventListener("change",e=>{const sl=e.target.dataset.aslot;if(!sl)return;S.arm=S.arm.filter(n=>slotOf(n)!==sl);if(e.target.value)S.arm.push(e.target.value);update()});
 document.addEventListener("click",e=>{const g=e.target.closest("[data-open]");if(!g)return;
  const[k,n]=g.dataset.open.split("|");fk=k;fsel=n;if(!gotNames(k).some(x=>norm(x)===norm(n)))S.showAll=true;tab="feats";showTab();renderFeats();window.scrollTo(0,0)});
@@ -643,6 +659,8 @@ function renderUsables(){const rows=S.gear.map((g,i)=>({g,i,it:g.link?W(g.link):
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-useitem]");if(!b)return;
  const g=S.gear[+b.dataset.useitem],it=g&&g.link?W(g.link):null,msg=$("#imsg");if(!usable(it))return;
  if(num(g.qty,1)<1){msg.textContent=`No ${g.link} left.`;return}
+ // An item that would do nothing (its Heal isn't dice or a number, and it applies no condition) isn't used up
+ if(it.Heal!=null&&it.Heal!==""&&!hpAmount(it.Heal)&&![].concat(it.Apply||[])[0]){msg.textContent=$("#invmsg").textContent=`${g.link} can’t be used: its Heal “${it.Heal}” isn’t dice or a number. Ask your GM.`;return}
  if(!spendAP(apCost(it),g.link,msg))return;
  g.qty=num(g.qty,1)-1;const did=[];
  if(it.Heal!=null&&it.Heal!==""){const a=hpAmount(it.Heal);if(a){const got=changeHp(Math.abs(a.n));did.push(`healed ${got}${a.detail?" "+a.detail:""}`)}}
@@ -686,7 +704,8 @@ document.addEventListener("click",e=>{if(e.target.id!=="rest")return;const msg=$
  const prev=S.hp,cleared=S.conds.slice(),known=hpKnown();
  // Without the origin the HP max is unknown, so HP stays put; a character still at 0 keeps Dying
  const keepDying=!known&&S.hp<=0;
- if(known)S.hp=hpMax();S.conds=keepDying?S.conds.filter(n=>norm(n)==="dying"):[];S.cdur={};S.used={};
+ // Conditions go first, so a "Max HP -5" penalty is gone before HP is filled to the full maximum
+ S.conds=keepDying?S.conds.filter(n=>norm(n)==="dying"):[];S.cdur={};S.used={};REQ=null;if(known)S.hp=hpMax(bonuses());
  const gone=cleared.filter(n=>!S.conds.includes(n));
  const done=[known?`HP ${S.hp}`:"",gone.length?`cleared ${gone.join(", ")}`:"","uses refilled"].filter(Boolean).join(" · ");
  addRoll({n:"Rest",k:"note",lbl:"REST",x:done});
@@ -717,8 +736,10 @@ document.addEventListener("click",e=>{
 const isPositive=n=>norm(n)!=="dying"&&norm((W(n)||{}).Kind)==="positive";
 // Put a condition on the character (from the Apply list or a consumable). A timed one gets its library Duration,
 // changed by "Positive Duration" / "Negative Duration" bonuses (never below 1); applying it again restarts the count.
-function applyCondition(n){const nm=((L.by.condition||[]).find(c=>norm(c.name)===norm(n))||{name:n}).name;
- if(!S.conds.some(x=>norm(x)===norm(nm)))S.conds.push(nm);
+function applyCondition(n){
+ // Use the spelling the character already has (an older save may differ in case), so the countdown and card match it
+ const had=S.conds.find(x=>norm(x)===norm(n)),nm=had||((L.by.condition||[]).find(c=>norm(c.name)===norm(n))||{name:n}).name;
+ if(!had)S.conds.push(nm);
  const it=W(nm)||{},r=Math.floor(num(it.Duration??it.Rounds));
  if(r>0)S.cdur[nm]=Math.max(1,r+Math.round(num(isPositive(nm)?CUR.bon.positiveduration:CUR.bon.negativeduration)));
  return{name:nm,rounds:own(S.cdur,nm)}}
@@ -784,7 +805,7 @@ function renderInventory(){if(!selValid())invSel=null;
  $("#invcount").textContent=`${items.length} item${items.length===1?"":"s"}`;
  renderInvSel()}
 // The panel for what's picked up: what it is, and what can be done with it here
-function renderInvSel(){const s=invSel,el=$("#invsel");if(!s){setHTML(el,`<div class="sub" style="margin:0">Tap an item to pick it up; the slots it fits light up. Tap a lit slot to put it there, or an empty bag slot to take it off.</div>`);return}
+function renderInvSel(){const s=invSel,el=$("#invsel");if(!s){setHTML(el,`<div class="sub" style="margin:0">Tap an item to pick it up; the slots it fits light up. Tap a lit slot to put it there (readying a weapon takes 1 action), or an empty bag slot to take it off.</div>`);return}
  const n=invName(s),it=W(n)||{},w=num(it.Weight);let facts=[],body="",btns="";
  if(s.k==="wpn"){const x=S.wpn[s.i],mx=num(it.MaxAmmo),ty=mx>0?wtype(x):"",sp=ty?num(S.ammo[ty]):0,H=held();
   facts=[s.i===H.m?(isTwoH(x)?"In both hands":"In the main hand"):s.i===H.o?"In the off hand":"In the bag",it.Skill||"",it.Damage?"DMG "+it.Damage:"",isTwoH(x)?"Two-handed":"",mx?`${x.ammo} / ${mx} loaded`:""];
@@ -815,13 +836,14 @@ document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest
   if(invSel.k==="bag")S.bag.splice(invSel.i,1);else if(invSel.k==="arm")S.arm=S.arm.filter(x=>x!==invSel.n);
   invSel=null;msg.textContent=`Dropped ${n}.`;update();return}
  if(d.eq!==undefined){const T=invTargets();
-  // Put the picked-up thing here
+  // Tapping what's already picked up puts it down (checked first: a two-hander's own slot is also a place it fits)
+  if(d.key&&selKey(invSel)===d.key){invSel=null;msg.textContent="";renderInventory();return}
+  // Put the picked-up thing here. Readying a weapon takes 1 action, the same as on the Actions tab; armor is free.
   if(T.has(d.eq)){const s=invSel;
-   if(s.k==="wpn"){const x=S.wpn[s.i];ready(d.eq,s.i);msg.textContent=`${x.name} ${d.eq==="main"?(isTwoH(x)?"in both hands":"in the main hand"):"in the off hand"}.`}
+   if(s.k==="wpn"){const x=S.wpn[s.i];if(!spendAP(1,`Readying ${x.name}`,msg))return;
+    ready(d.eq,s.i);msg.textContent=`${x.name} ${d.eq==="main"?(isTwoH(x)?"in both hands":"in the main hand"):"in the off hand"} (1 action).`}
    else{const n=S.bag.splice(s.i,1)[0],r=wearArmor(n);msg.textContent=`Wearing ${n}`+(r.was?`; ${r.was} went in the bag.`:".")}
    invSel=null;update();return}
-  // Tapping what's already picked up puts it down
-  if(d.key&&selKey(invSel)===d.key){invSel=null;msg.textContent="";renderInventory();return}
   // Holding something that doesn't fit here: say so, rather than quietly picking up what's in the slot
   if(invSel){msg.textContent=`${invName(invSel)} doesn’t go in ${d.eq==="main"?"the main hand":d.eq==="off"?"the off hand":d.eq}.`;return}
   // Nothing picked up: pick up what's in the slot
@@ -888,12 +910,20 @@ document.addEventListener("click",e=>{
  if(d.hd){const prev=S.hp;S.hp=capHp(Math.min(hpCap(),prev)+ +d.hd);hpChanged(prev);update()}
  else if(d.bd){const m=barrierMax();S.barrier=d.bd==="full"?m:Math.max(0,Math.min(m,Math.min(m,S.barrier)+ +d.bd));update()}
  else if(d.un){
+  // Dropping a weapon or item removes it from the character, so ask first (as dropping armor does)
+  if((d.un==="wpn"||d.un==="gear")&&!confirm(`Drop ${d.un==="wpn"?S.wpn[i].name:(S.gear[i].link||S.gear[i].name||"this item")}? It’s removed from the character.`))return;
   // Unequipping a tracked weapon puts its loaded rounds back in the pool
   if(d.un==="cond")delete S.cdur[S.conds[i]];
   if(d.un==="wpn"){const x=S.wpn[i],ty=wtype(x);if(ty&&x.ammo>0&&num((W(x.name)||{}).MaxAmmo)>0)S.ammo[ty]=num(S.ammo[ty])+x.ammo}
   invSel=null;({arm:S.arm,wpn:S.wpn,gear:S.gear,cond:S.conds})[d.un].splice(i,1);update()}
  else if(d.ad){S.ammo[d.at]=Math.max(0,num(S.ammo[d.at])+ +d.ad);update()}
- else if(d.shot){const[wi,k]=d.shot.split("|").map(Number),x=S.wpn[wi],mx=num((W(x.name)||{}).MaxAmmo),per=magPer(mx),top=Math.min(mx,k*per);x.ammo=x.ammo===top?(k-1)*per:top;update()}
+ // Clicking the bullets corrects what's loaded. For tracked ammo the difference comes out of (or goes back into)
+ // the spare pool, so it can't make or lose rounds; untracked weapons are set freely.
+ else if(d.shot){const[wi,k]=d.shot.split("|").map(Number),x=S.wpn[wi],mx=num((W(x.name)||{}).MaxAmmo),per=magPer(mx),top=Math.min(mx,k*per),ty=wtype(x);
+  let want=x.ammo===top?(k-1)*per:top;
+  if(ty){const pool=num(S.ammo[ty]);if(want>x.ammo)want=Math.min(want,x.ammo+pool);S.ammo[ty]=pool-(want-x.ammo);
+   if(want===x.ammo){$("#atk").textContent=`!! No spare ${ty} to load ${x.name}.`;return}}
+  x.ammo=want;update()}
  else if(d.rl){const x=S.wpn[+d.rl],mx=num((W(x.name)||{}).MaxAmmo),ty=wtype(x),need=Math.max(0,mx-x.ammo);
   // Reloading takes an action; check there is something to load first, so a full gun or empty pool costs nothing
   if(!need)return;
@@ -925,7 +955,11 @@ document.addEventListener("change",e=>{
  else if(d.barrier!==undefined){S.barrier=Math.max(0,Math.min(barrierMax(),num(t.value)));update()}
  else if(d.cdur!==undefined){const v=Math.floor(num(t.value));if(v>0)S.cdur[d.cdur]=v;else delete S.cdur[d.cdur];update()}
  else if(d.ammotype!==undefined){S.ammo[d.ammotype]=Math.max(0,Math.floor(num(t.value)));update()}
- else if(d.wtype!==undefined){S.wpn[+d.wtype].type=t.value;update()}
+ // Changing a weapon's ammo type unloads it: tracked rounds go back to their own pool, so they can't turn into another type
+ else if(d.wtype!==undefined){const x=S.wpn[+d.wtype],old=wtype(x);
+  if(t.value!==old&&x.ammo>0){if(old)S.ammo[old]=num(S.ammo[old])+x.ammo;
+   const m=`${x.name} unloaded${old?`: ${x.ammo} ${old} back in spare ammo`:""}. Reload it with ${t.value||"untracked ammo"}.`;$("#invmsg").textContent=$("#atk").textContent=m;x.ammo=0}
+  x.type=t.value;update()}
  // Swapping what a hand holds: readying a weapon takes 1 action and is logged; letting go (Empty) is free
  else if(d.hand!==undefined){const hand=d.hand,label=hand==="main"?"Main hand":"Off hand",H=held(),cur=hand==="main"?H.m:H.o,j=t.value===""?-1:+t.value;
   if(j===cur)return;
@@ -985,7 +1019,7 @@ function renderCatalog(){const q=norm($("#catq").value||""),all=CATS.slice(1).fl
  setHTML($("#catgrid"),shown.map(x=>catCard(x.t,x.it)).join("")||`<div class="sub">${all.length?"Nothing matches.":"The catalog is empty. Your GM chooses what appears here."}</div>`)}
 document.addEventListener("click",e=>{const k=e.target.closest&&e.target.closest("[data-catk]");if(k){catk=k.dataset.catk;renderCatalog();return}
  const b=e.target.closest&&e.target.closest("[data-take]");if(!b)return;const i=b.dataset.take.indexOf("|"),t=b.dataset.take.slice(0,i),n=b.dataset.take.slice(i+1),it=W(n);
- if(!inShop(it)&&!isGM())return;let said;
+ if(!it||(!inShop(it)&&!isGM()))return;let said;// (no entry: the card outlived a library change)
  if(t==="weapon"){takeWeapon(it.name);said=`Took ${it.name}.`}
  else if(t==="armor"){S.bag.push(it.name);said=`Took ${it.name}. Wear it from your inventory above.`}
  else{takeItem(it.name);said=`Took ${it.name}.`}
@@ -1022,3 +1056,8 @@ openShare();window.addEventListener("hashchange",openShare);
 
 // Installable and usable offline (see sw.js); only on the website, not when opened as a file
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+// File buttons are labels around hidden file inputs, which the keyboard can't reach on their own:
+// the labels take focus (tabindex in the page), and Enter or Space opens the file picker
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const l=e.target.closest&&e.target.closest("label.btn");
+ const f=l&&l.querySelector('input[type="file"]');if(f){e.preventDefault();f.click()}});

@@ -106,11 +106,11 @@ document.addEventListener("click",e=>{const id=e.target.closest("button")&&e.tar
 
 /* ---------- teletype: roll results print out a character at a time ---------- */
 // Timers rather than animation frames, so text still finishes printing in a background tab
-function stopTyping(el){const j=el._tty;if(!j)return;clearTimeout(j.id);j.restore();el._tty=null;el.classList.remove("tty-on")}
+function stopTyping(el){const j=el._tty;if(!j)return;clearTimeout(j.id);j.restore();el._tty=null;el.classList.remove("tty-on");el.removeAttribute("aria-busy")}
 function typeOut(el){if(!crt()||!O.tty||RM.matches)return;stopTyping(el);
  const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[];while(w.nextNode())nodes.push(w.currentNode);
  const full=nodes.map(n=>n.nodeValue),total=full.reduce((a,s)=>a+s.length,0);if(!total)return;
- nodes.forEach(n=>n.nodeValue="");el.classList.add("tty-on");
+ nodes.forEach(n=>n.nodeValue="");el.classList.add("tty-on");el.setAttribute("aria-busy","true");// screen readers wait for the whole text
  const dur=Math.min(650,total*16),t0=performance.now(),job={id:0,last:0,restore:()=>nodes.forEach((n,i)=>n.nodeValue=full[i])};el._tty=job;
  // A roll's result still printing blocks the next roll until it's finished
  if(el.matches(ROLL_OUT))holdRolls(Math.max(t0,tumbleUntil)+dur+80);
@@ -118,7 +118,7 @@ function typeOut(el){if(!crt()||!O.tty||RM.matches)return;stopTyping(el);
  const frame=()=>{if(el._tty!==job)return;const start=Math.max(t0,tumbleUntil),shown=Math.min(total,Math.max(0,Math.ceil((performance.now()-start)/dur*total)));let left=shown;
   nodes.forEach((n,i)=>{const take=Math.max(0,Math.min(full[i].length,left));n.nodeValue=full[i].slice(0,take);left-=take});
   if(O.sound&&Math.floor(shown/4)>Math.floor(job.last/4))sound.click();job.last=shown;
-  if(shown<total)job.id=setTimeout(frame,16);else{el._tty=null;el.classList.remove("tty-on")}};
+  if(shown<total)job.id=setTimeout(frame,16);else{el._tty=null;el.classList.remove("tty-on");el.removeAttribute("aria-busy")}};
  job.id=setTimeout(frame,16)}
 const ttyMo=new MutationObserver(recs=>new Set(recs.map(r=>r.target)).forEach(typeOut));
 ["#roll","#atk","#dicer","#rmsg","#msg","#lmsg"].forEach(s=>{const el=$(s);if(el)ttyMo.observe(el,{childList:true})});
@@ -176,7 +176,9 @@ function tumble(e){if(!crt()||!O.dice||RM.matches)return;const L=landing(e);if(!
  const next=()=>{if(i<frames.length){pre.textContent=frames[i++].join("\n");tray.style.setProperty("--jx",(Math.random()*10-5)+"px");tray.style.setProperty("--jr",(Math.random()*16-8)+"deg");
    if(O.sound)sound.click();tray._t=setTimeout(next,step);return}
   // Landed: the result face, with the verdict underneath
-  pre.textContent=DIE.box("       ",center(L.n,7),"       ").join("\n")+"\n"+center(L.a,11)+(L.b?"\n"+center(L.b,11):"");
+  // The result lines are as wide as they need to be ("CRITICAL HIT 7 DMG"), never cut to the die's width
+  const fit=s=>center(s,Math.max(11,String(s).length));
+  pre.textContent=DIE.box("       ",center(L.n,7),"       ").join("\n")+"\n"+fit(L.a)+(L.b?"\n"+fit(L.b):"");
   tray.className="on landed"+(L.bad?" bad":"");tray._t=setTimeout(()=>{tray.className="";},1700)};
  next()}
 
