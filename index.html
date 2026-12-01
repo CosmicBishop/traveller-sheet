@@ -104,23 +104,25 @@
  </section>
  <section class="panel" data-tab="armory" hidden>
   <div class="tl"><b>Load</b><span id="load"></span></div><div class="bar"><i id="loadbar"></i></div>
-  <div class="arm2">
-   <aside>
-    <div class="tl" style="margin-top:6px"><b>Armor</b><span class="sub" id="armtot" style="margin:0"></span></div>
-    <div class="aslots" id="aslots"></div>
-   </aside>
+  <!-- Inventory: tap an item to pick it up (the slots it fits light up), then tap where it goes -->
+  <div class="inv2">
    <div>
-    <div class="btns" style="margin-top:6px"><b>Weapons owned</b><select id="addwpn" aria-label="Add a weapon this character carries"></select></div>
-    <div class="grid" id="owned"></div>
-    <div class="btns" style="margin-top:14px"><b>Spare ammo</b><span class="sub" style="margin:0">Reloading draws from these. Weapons share a pool when they use the same ammo type.</span></div>
-    <div class="ammo" id="ammo"></div>
-    <div class="btns" style="margin-top:14px"><b>Items</b><select id="additem" aria-label="Add item"></select><button id="addcustom">+ Custom item</button></div>
-    <div class="grid" id="gear"></div>
-    <div class="sub" style="margin-top:14px">What each hand holds and conditions are on the Actions tab.</div>
-    <textarea data-m="log" rows="3" placeholder="Weapon jams, crucible faults, active effects…" aria-label="Field log"></textarea>
+    <div class="tl"><b>Equipped</b><span class="sub" id="armtot" style="margin:0"></span></div>
+    <div class="eqfig" id="eqfig" role="group" aria-label="Equipment slots"></div>
+   </div>
+   <div>
+    <div class="tl"><b>Inventory</b><span class="sub" id="invcount" style="margin:0"></span></div>
+    <div class="invgrid" id="invgrid" role="group" aria-label="Inventory"></div>
    </div>
   </div>
+  <div id="invmsg" class="sub" style="margin:8px 0 0" role="status" aria-live="polite"></div>
+  <div id="invsel" class="invsel"></div>
+  <div class="btns" style="margin-top:14px"><b>Add</b><select id="addwpn" aria-label="GM: add any weapon"></select><select id="addarm" aria-label="GM: add any armor"></select><select id="additem" aria-label="GM: add any item"></select><button id="addcustom">+ Custom item</button><span class="sub" style="margin:0">Gear from your GM is in the Catalog below.</span></div>
+  <div class="btns" style="margin-top:14px"><b>Spare ammo</b><span class="sub" style="margin:0">Reloading draws from these. Weapons share a pool when they use the same ammo type.</span></div>
+  <div class="ammo" id="ammo"></div>
+  <textarea data-m="log" rows="3" placeholder="Weapon jams, crucible faults, active effects…" aria-label="Field log"></textarea>
  </section>
+<!-- The catalog: weapons, armor and items the GM marks "In catalog" in the Library editor --> <section class="panel" data-tab="armory" hidden>  <div class="ch"><span>CATALOG</span><span class="sub" style="margin:0">what your GM makes available</span></div>  <div class="jtools"><span id="catk" class="btns" style="margin:0" role="group" aria-label="Catalog category"></span><input type="search" id="catq" placeholder="Search the catalog…" aria-label="Search the catalog" autocomplete="off"><span id="catmsg" class="sub" style="margin:0" role="status" aria-live="polite"></span></div>  <div class="grid" id="catgrid" style="margin-top:10px"></div> </section>
  <section class="panel" data-tab="action" hidden>
   <!-- Actions this round: pips and buttons on the left, the roll log as a tall box on the right -->
   <div class="tank apbar">

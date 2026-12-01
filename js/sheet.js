@@ -52,7 +52,7 @@ const fix0=o=>(o=obj(o),{name:String(o.name||"Unnamed"),level:Math.max(1,Math.fl
  age:String(o.age||""),bg:String(o.bg||""),faction:String(o.faction||""),motive:String(o.motive||""),bio:String(o.bio||""),log:String(o.log||""),// Portraits are only ever embedded images; a web address in an imported file would make the sheet fetch another site
  portrait:/^data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/i.test(String(o.portrait||""))?String(o.portrait):"",showAll:!!o.showAll,
  wpn:(Array.isArray(o.wpn)?o.wpn:[]).filter(x=>x&&typeof x==="object"&&x.name!=null).map(x=>{const w={name:String(x.name),ammo:Math.max(0,Math.floor(fin(x.ammo)))};if(typeof x.type==="string")w.type=x.type;if(x.hand==="main"||x.hand==="off")w.hand=x.hand;return w}),
- arm:strs(o.arm),conds:strs(o.conds),
+ arm:strs(o.arm),bag:strs(o.bag),conds:strs(o.conds),// bag: armor carried but not worn
  gear:(Array.isArray(o.gear)?o.gear:[]).filter(x=>x&&typeof x==="object").map(g=>g.link!=null?{link:String(g.link),qty:Math.max(0,fin(g.qty,1))}:{name:String(g.name||"Item"),qty:Math.max(0,fin(g.qty,1)),weight:Math.max(0,fin(g.weight))}),
  ammo:Object.fromEntries(Object.entries(o.ammo&&typeof o.ammo==="object"?o.ammo:{}).map(([k,v])=>[k,Math.max(0,Math.floor(+v)||0)])),
  cdur:Object.fromEntries(Object.entries(o.cdur&&typeof o.cdur==="object"?o.cdur:{}).map(([k,v])=>[k,Math.floor(+v)||0]).filter(([,v])=>v>0)),
@@ -267,7 +267,7 @@ document.addEventListener("click",e=>{
 
 // Switch to a stored character without saving the current one first (callers save when needed)
 function loadChar(id){IDX.cur=id;lvBase=null;let o;try{o=MEM[id]||fix(LS.get("char-"+id)||DEF)}catch(e){o=fix(DEF)}S=o;
- fsel=null;["#atk","#amsg","#rmsg","#vmsg","#hmsg","#imsg"].forEach(s=>$(s).textContent="");$("#roll").style.display="none";fill();update()}
+ fsel=null;invSel=null;["#atk","#amsg","#rmsg","#vmsg","#hmsg","#imsg","#invmsg"].forEach(s=>$(s).textContent="");$("#roll").style.display="none";fill();update()}
 function addChar(o){if(IDX.list.some(c=>c.id===IDX.cur))save();const id=newId();IDX.list.push({id,name:o.name});MEM[id]=o;loadChar(id)}
 function renderChars(){const o=IDX.list.map(c=>`<option value="${c.id}"${c.id===IDX.cur?" selected":""}>${esc((c.id===IDX.cur?S.name:c.name)||"Unnamed")}</option>`).join("");
  setHTML($("#chars"),o);setHTML($("#chars2"),o+`<option value="__new">+ New character…</option>`);
@@ -648,7 +648,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
  if(it.Heal!=null&&it.Heal!==""){const a=hpAmount(it.Heal);if(a){const got=changeHp(Math.abs(a.n));did.push(`healed ${got}${a.detail?" "+a.detail:""}`)}}
  const cond=[].concat(it.Apply||[])[0];if(cond){const r=applyCondition(cond);did.push(`${r.name}${r.rounds?` (${r.rounds} round${r.rounds===1?"":"s"})`:""}`)}
  addRoll({n:g.link,k:"note",lbl:"USED",x:did.join(" · ")});
- msg.textContent=`Used ${g.link}${did.length?": "+did.join(", "):""}. ${g.qty} left.`;
+ msg.textContent=$("#invmsg").textContent=`Used ${g.link}${did.length?": "+did.join(", "):""}. ${g.qty} left.`;
  update()});
 
 function renderActions(){
@@ -752,24 +752,98 @@ function weaponBody(x,i){const it=W(x.name)||{},mx=num(it.MaxAmmo),fire=mx>0,emp
    (fire?`<span class="sub" style="margin:0;white-space:nowrap"><b class="${empty?"dn":""}">${x.ammo}</b> / ${mx}${magPer(mx)>1?` <small>(each ▮ = ${magPer(mx)})</small>`:""} <button data-rl="${i}"${full||dry||noAp?" disabled":""}>${dry?"No spare ammo":!full&&noAp?"No actions left":"↻ Reload"}</button></span>`:"")+`</div>`)+
   (fire?`<div class="sub" style="margin:6px 0 0">${ty?`${esc(ty)}: <b class="${sp?"":"dn"}">${sp}</b> spare`:"Untracked ammo: free reloads"}</div>`:"")}
 
+// ---------- Inventory: equipment slots and a bag, used by tapping (works the same with a mouse, a finger or a keyboard) ----------
+// Tap an item to pick it up: the slots it fits light up. Tap a lit slot to put it there, or tap the bag to take
+// something off. Tap it again (or press Escape) to put it back down. What's picked up is shown in the panel below.
+let invSel=null;// {k:"wpn",i} a weapon · {k:"bag",i} carried armor · {k:"arm",n} worn armor · {k:"gear",i} an item stack
+const selKey=s=>s?s.k+":"+(s.k==="arm"?s.n:s.i):"";
+function parseKey(k){const i=k.indexOf(":"),t=k.slice(0,i),v=k.slice(i+1);return t==="arm"?{k:t,n:v}:{k:t,i:+v}}
+// Is the picked-up thing still there? (An index can point somewhere else after gear is removed)
+function selValid(){const s=invSel;if(!s)return false;
+ return s.k==="arm"?S.arm.includes(s.n):s.k==="wpn"?!!S.wpn[s.i]:s.k==="bag"?S.bag[s.i]!=null:!!S.gear[s.i]}
+const equipped=s=>!!s&&(s.k==="arm"||(s.k==="wpn"&&!!S.wpn[s.i]&&!!S.wpn[s.i].hand));
+// The equipment slots the picked-up thing can go into
+function invTargets(){const s=invSel;if(!selValid())return new Set();
+ if(s.k==="wpn"){const x=S.wpn[s.i];return new Set(isTwoH(x)?["main"]:["main","off"].filter(h=>x.hand!==h))}
+ if(s.k==="bag")return new Set([slotOf(S.bag[s.i])]);
+ return new Set()}
+function invName(s){return s.k==="arm"?s.n:s.k==="wpn"?S.wpn[s.i].name:s.k==="bag"?S.bag[s.i]:(S.gear[s.i].link||S.gear[s.i].name||"Item")}
+function renderInventory(){if(!selValid())invSel=null;
+ const H=held(),bySlot={};S.arm.forEach(n=>{const sl=slotOf(n);if(!bySlot[sl])bySlot[sl]=n});
+ const T=invTargets(),cur=selKey(invSel),two=H.m>=0&&isTwoH(S.wpn[H.m]);
+ const eq=[...SLOTS.map(sl=>({id:sl,label:sl,name:bySlot[sl]||"",key:bySlot[sl]?"arm:"+bySlot[sl]:""})),
+  {id:"main",label:two?"Both hands":"Main hand",name:H.m>=0?S.wpn[H.m].name:"",key:H.m>=0?"wpn:"+H.m:""},
+  {id:"off",label:"Off hand",name:H.o>=0?S.wpn[H.o].name:two?"(two-handed)":"",key:H.o>=0?"wpn:"+H.o:""}];
+ setHTML($("#eqfig"),eq.map(c=>`<button class="eq eq-${c.id.toLowerCase()}${c.key&&c.key===cur?" lift":""}${T.has(c.id)?" can":""}${c.key?" full":""}" data-eq="${c.id}" data-key="${esc(c.key)}" aria-pressed="${!!c.key&&c.key===cur}" aria-label="${c.label}: ${esc(c.name||"empty")}${T.has(c.id)?", can go here":""}"><small>${c.label}</small><span>${esc(c.name||"—")}</span></button>`).join(""));
+ const items=[...S.wpn.map((x,i)=>x.hand?null:{key:"wpn:"+i,name:x.name,tag:"weapon"}),...S.bag.map((n,i)=>({key:"bag:"+i,name:n,tag:"armor"})),
+  ...S.gear.map((g,i)=>({key:"gear:"+i,name:g.link||g.name||"Item",tag:"item",q:num(g.qty,1)}))].filter(Boolean);
+ // A few empty slots to drop into; fewer on a phone, where they would push the details panel off the screen
+ const narrow=matchMedia("(max-width:760px)").matches,per=narrow?2:4,off=equipped(invSel),cap=Math.max(narrow?4:16,Math.ceil((items.length+(narrow?2:1))/per)*per);
+ setHTML($("#invgrid"),items.map(c=>`<button class="ic${c.key===cur?" lift":""}" data-inv="${esc(c.key)}" aria-pressed="${c.key===cur}" aria-label="${esc(c.name)}${c.q!=null&&c.q!==1?" × "+c.q:""}, ${c.tag}"><span>${esc(c.name)}</span><small>${c.tag}${c.q!=null&&c.q!==1?" × "+c.q:""}</small></button>`).join("")+
+  Array.from({length:cap-items.length},()=>`<button class="ic empty${off?" can":""}" data-inv="" aria-label="Empty inventory slot${off?", take it off here":""}"${off?"":` tabindex="-1"`}></button>`).join(""));
+ $("#invcount").textContent=`${items.length} item${items.length===1?"":"s"}`;
+ renderInvSel()}
+// The panel for what's picked up: what it is, and what can be done with it here
+function renderInvSel(){const s=invSel,el=$("#invsel");if(!s){setHTML(el,`<div class="sub" style="margin:0">Tap an item to pick it up; the slots it fits light up. Tap a lit slot to put it there, or an empty bag slot to take it off.</div>`);return}
+ const n=invName(s),it=W(n)||{},w=num(it.Weight);let facts=[],body="",btns="";
+ if(s.k==="wpn"){const x=S.wpn[s.i],mx=num(it.MaxAmmo),ty=mx>0?wtype(x):"",sp=ty?num(S.ammo[ty]):0,H=held();
+  facts=[s.i===H.m?(isTwoH(x)?"In both hands":"In the main hand"):s.i===H.o?"In the off hand":"In the bag",it.Skill||"",it.Damage?"DMG "+it.Damage:"",isTwoH(x)?"Two-handed":"",mx?`${x.ammo} / ${mx} loaded`:""];
+  if(mx)body=`<label class="sub" style="margin:0">Ammo <select data-wtype="${s.i}" aria-label="${esc(n)} ammo type"><option value=""${ty?"":" selected"}>— untracked —</option>${ammoTypes().map(t=>`<option${t===ty?" selected":""}>${esc(t)}</option>`).join("")}</select> ${ty?`<b class="${sp?"":"dn"}">${sp}</b> spare`:"free reloads"}</label>`;
+  btns=(x.hand?`<button data-invoff>Put in bag</button>`:"")+`<button data-un="wpn" data-i="${s.i}">Drop</button>`}
+ else if(s.k==="bag"){facts=["In the bag",slotOf(n),num(it.Armor)?`+${num(it.Armor)} mechanical`:"",num(it.Chemical)?`+${num(it.Chemical)} chemical`:""];
+  btns=`<button data-invwear>Wear</button><button data-invdrop>Drop</button>`}
+ else if(s.k==="arm"){facts=["Worn on "+slotOf(n),num(it.Armor)?`+${num(it.Armor)} mechanical`:"",num(it.Chemical)?`+${num(it.Chemical)} chemical`:""];
+  btns=`<button data-invoff>Take off</button><button data-invdrop>Drop</button>`}
+ else{const g=S.gear[s.i],q=num(g.qty,1),lib=g.link?it:null,cond=lib?[].concat(lib.Apply||[])[0]:"";
+  facts=["In the bag",lib&&lib.Heal!=null&&lib.Heal!==""?"Heals "+lib.Heal:"",cond?"Applies "+cond:""];
+  body=(g.link?"":`<label class="sub" style="margin:0">Name <input type="text" data-gi="${s.i}" data-gf="name" value="${esc(g.name||"Item")}"></label> <label class="sub" style="margin:0">Weight <input type="number" data-gi="${s.i}" data-gf="weight" value="${num(g.weight)}" min="0"> lb each</label> `)+
+   `<label class="sub" style="margin:0">How many <input type="number" data-gi="${s.i}" data-gf="qty" value="${q}" min="0"></label>`;
+  btns=(lib&&usable(lib)?`<button data-useitem="${s.i}"${q<1?" disabled":""}>Use</button>`:"")+`<button data-un="gear" data-i="${s.i}">Drop</button>`}
+ const wt=s.k==="gear"&&!S.gear[s.i].link?num(S.gear[s.i].weight):w;
+ setHTML(el,`<div class="tank on"><div class="tl"><b>${esc(n)}</b><span><small class="sub" style="margin:0">${wt} lb${s.k==="gear"?" each":""}</small> <button data-invdone aria-label="Close" title="Close">×</button></span></div>`+
+  `<div class="sub">${facts.filter(Boolean).map(esc).join(" · ")}</div>${bonTags(it)}${it.Notes||it.Description?`<div class="sub lore">${esc(it.Notes||it.Description)}</div>`:""}`+
+  (body?`<div class="btns" style="margin-top:6px">${body}</div>`:"")+`<div class="btns" style="margin-top:6px">${btns}</div></div>`)}
+// Taking something off puts it in the bag: armor into the carried list, a weapon out of its hand (free outside the Actions tab)
+function takeOff(s){if(s.k==="arm"){S.arm=S.arm.filter(x=>x!==s.n);S.bag.push(s.n);return s.n}
+ if(s.k==="wpn"){const x=S.wpn[s.i];delete x.hand;return x.name}}
+document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest("#eqfig [data-eq],#invgrid [data-inv],[data-invoff],[data-invwear],[data-invdrop],[data-invdone]");if(!c)return;
+ const msg=$("#invmsg"),d=c.dataset;
+ if(d.invdone!==undefined){invSel=null;renderInventory();return}
+ if(d.invoff!==undefined&&equipped(invSel)){const n=takeOff(invSel);invSel=null;msg.textContent=`${n} is in the bag.`;update();return}
+ if(d.invwear!==undefined&&invSel&&invSel.k==="bag"){const n=S.bag.splice(invSel.i,1)[0],r=wearArmor(n);invSel=null;msg.textContent=`Wearing ${n}`+(r.was?`; ${r.was} went in the bag.`:".");update();return}
+ if(d.invdrop!==undefined&&invSel){const n=invName(invSel);if(!confirm(`Drop ${n}? It’s removed from the character.`))return;
+  if(invSel.k==="bag")S.bag.splice(invSel.i,1);else if(invSel.k==="arm")S.arm=S.arm.filter(x=>x!==invSel.n);
+  invSel=null;msg.textContent=`Dropped ${n}.`;update();return}
+ if(d.eq!==undefined){const T=invTargets();
+  // Put the picked-up thing here
+  if(T.has(d.eq)){const s=invSel;
+   if(s.k==="wpn"){const x=S.wpn[s.i];ready(d.eq,s.i);msg.textContent=`${x.name} ${d.eq==="main"?(isTwoH(x)?"in both hands":"in the main hand"):"in the off hand"}.`}
+   else{const n=S.bag.splice(s.i,1)[0],r=wearArmor(n);msg.textContent=`Wearing ${n}`+(r.was?`; ${r.was} went in the bag.`:".")}
+   invSel=null;update();return}
+  // Tapping what's already picked up puts it down
+  if(d.key&&selKey(invSel)===d.key){invSel=null;msg.textContent="";renderInventory();return}
+  // Holding something that doesn't fit here: say so, rather than quietly picking up what's in the slot
+  if(invSel){msg.textContent=`${invName(invSel)} doesn’t go in ${d.eq==="main"?"the main hand":d.eq==="off"?"the off hand":d.eq}.`;return}
+  // Nothing picked up: pick up what's in the slot
+  if(d.key){invSel=parseKey(d.key);msg.textContent="";renderInventory()}
+  return}
+ // The bag: an empty slot takes off what's picked up (if it's equipped); a filled slot picks up that item instead
+ if(!d.inv&&equipped(invSel)){const n=takeOff(invSel);invSel=null;msg.textContent=`${n} is in the bag.`;update();return}
+ if(!d.inv){invSel=null;renderInventory();return}
+ invSel=selKey(invSel)===d.inv?null:parseKey(d.inv);msg.textContent="";renderInventory()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&invSel&&tab==="armory"){invSel=null;renderInventory()}});
+
 function renderArmory(){
- let wt=0;
+ // Carried weight: worn and carried armor, every owned weapon, and item stacks
+ let wt=0,armSum=0,chemSum=0;
  const bySlot={};S.arm.forEach(n=>{const sl=slotOf(n);if(!bySlot[sl])bySlot[sl]=n});
- let armSum=0,chemSum=0;
- setHTML($("#aslots"),SLOTS.map(sl=>{const n=bySlot[sl],it=n?W(n)||{}:{},w=num(it.Weight),av=num(it.Armor),cv=num(it.Chemical);if(n){wt+=w;armSum+=av;chemSum+=cv}
-  const list=(L.by.armor||[]).filter(a=>slotOf(a.name)===sl);
-  return `<div class="tank aslot${n?" on":""}"><div class="tl"><b>${sl}</b><small class="sub" style="margin:0">${n?`+${av} MECH${cv?` · +${cv} CHEM`:""} · ${w} lb`:"empty"}</small></div>
-   <select data-aslot="${sl}" aria-label="${sl} armor"><option value="">${list.length?"— Nothing —":"— None in library —"}</option>${list.map(a=>`<option${a.name===n?" selected":""}>${esc(a.name)}</option>`).join("")}${n&&!list.some(a=>a.name===n)?`<option selected>${esc(n)}</option>`:""}</select>
-   ${it.Notes?`<div class="sub">${esc(it.Notes)}</div>`:""}${bonTags(it)}</div>`}).join(""));
- $("#armtot").textContent=`+${armSum} mechanical · +${chemSum} chemical from gear`;
- // Every owned weapon counts towards the load; the Armory lists them, the Actions tab shows the ones in hand
+ SLOTS.forEach(sl=>{const n=bySlot[sl];if(!n)return;const it=W(n)||{};wt+=num(it.Weight);armSum+=num(it.Armor);chemSum+=num(it.Chemical)});
+ S.bag.forEach(n=>{wt+=num((W(n)||{}).Weight)});
  S.wpn.forEach(x=>{wt+=num((W(x.name)||{}).Weight)});
+ S.gear.forEach(g=>{const it=g.link?W(g.link)||{}:g;wt+=(g.link?num(it.Weight):num(g.weight))*num(g.qty,1)});
+ $("#armtot").textContent=`+${armSum} mechanical · +${chemSum} chemical from worn armor`;
+ renderInventory();
  const H=held(),where=i=>i===H.m?(isTwoH(S.wpn[i])?"Both hands":"Main hand"):i===H.o?"Off hand":"Stowed";
- const owned=S.wpn.map((x,i)=>{const it=W(x.name)||{},mx=num(it.MaxAmmo),ty=mx>0?wtype(x):"",sp=ty?num(S.ammo[ty]):0;
-  return `<div class="tank${i===H.m||i===H.o?" on":""}"><div class="tl"><b>${esc(x.name)}</b><span>${num(it.Weight)} lb <button data-un="wpn" data-i="${i}" aria-label="Drop ${esc(x.name)}" title="Remove from the character">×</button></span></div>`+
-   `<div class="sub">${where(i)}${isTwoH(x)?" · two-handed":""}${mx>0?` · ${x.ammo} / ${mx} loaded`:""}</div>`+
-   (mx>0?`<div class="tl wammo" style="margin-top:6px"><label class="sub" style="margin:0">Ammo <select data-wtype="${i}" aria-label="${esc(x.name)} ammo type"><option value=""${ty?"":" selected"}>— untracked —</option>${ammoTypes().map(t=>`<option${t===ty?" selected":""}>${esc(t)}</option>`).join("")}</select></label><span class="sub" style="margin:0">${ty?`<b class="${sp?"":"dn"}">${sp}</b> spare`:"free reloads"}</span></div>`:"")+`</div>`}).join("");
- setHTML($("#owned"),owned||`<div class="sub">No weapons yet. Add the ones this character carries.</div>`);
  // One card per hand. A two-handed weapon in the main hand fills the off hand too.
  const slot=(hand,label)=>{const i=hand==="main"?H.m:H.o,twoMain=hand==="off"&&H.m>=0&&isTwoH(S.wpn[H.m]);
   const opts=S.wpn.map((x,j)=>hand==="off"&&isTwoH(x)?"":`<option value="${j}"${j===i?" selected":""}>${esc(x.name)}${isTwoH(x)?" (2H)":""}${j!==i&&where(j)!=="Stowed"?" · "+where(j).toLowerCase():""}</option>`).join("");
@@ -779,8 +853,6 @@ function renderArmory(){
  const wpns=slot("main","Main hand")+slot("off","Off hand");
  const used={};S.wpn.forEach(x=>{const t=wtype(x);if(t&&num((W(x.name)||{}).MaxAmmo)>0)(used[t]=used[t]||[]).push(x.name)});
  setHTML($("#ammo"),ammoTypes().map(t=>`<div class="tank${used[t]?" on":""}"><div class="tl"><b>${esc(t)}</b><input type="number" min="0" data-ammotype="${esc(t)}" value="${num(S.ammo[t])}" aria-label="${esc(t)} spare rounds"></div><div class="btns">${[-10,-1,1,10].map(v=>`<button data-ad="${v}" data-at="${esc(t)}" aria-label="${v>0?"Add":"Remove"} ${Math.abs(v)} ${esc(t)}">${v>0?"+":""}${v}</button>`).join("")}</div>${used[t]?`<div class="sub">${used[t].map(esc).join(", ")}</div>`:""}</div>`).join(""));
- const gear=S.gear.map((g,i)=>{const it=g.link?W(g.link)||{}:g,uw=g.link?num(it.Weight):num(g.weight),q=num(g.qty,1);wt+=uw*q;
-  return `<div class="tank"><div class="tl">${g.link?`<b>${esc(g.link)}</b>`:`<input type="text" data-gi="${i}" data-gf="name" value="${esc(g.name||"Item")}" aria-label="Item name">`}<span>× <input type="number" data-gi="${i}" data-gf="qty" value="${q}" aria-label="Quantity"> ${g.link?uw+" lb":`<input type="number" data-gi="${i}" data-gf="weight" value="${uw}" aria-label="Unit weight"> lb`} <button data-un="gear" data-i="${i}" aria-label="Remove item">×</button></span></div>${it.Notes?`<div class="sub">${esc(it.Notes)}</div>`:""}</div>`}).join("");
  const conds=S.conds.map((n,i)=>{const it=W(n)||{},r=own(S.cdur,n),dy=norm(n)==="dying",pos=isPositive(n);
   return `<div class="tank${dy?" down":""}${pos?" pos":""}"><div class="tl"><b class="${pos?"up":"dn"}">${dy?"**":pos?"++":"!!"} ${esc(n)} <small>${pos?"positive":"negative"}</small></b><span><label class="sub" style="margin:0" title="Rounds left. Leave blank to last until cleared.">RND <input type="number" min="0" data-cdur="${esc(n)}" value="${r||""}" placeholder="∞" aria-label="${esc(n)} rounds left"></label> <button data-un="cond" data-i="${i}" aria-label="Clear ${esc(n)}">×</button></span></div><div class="sub">${esc(it.Effect||it.Description||(dy?"At 0 HP. Healing above 0 clears this.":""))}</div>${bonTags(it)}</div>`}).join("");
  // Carry limit: 10 lb per point of Body, plus "Max Weight" bonuses
@@ -791,12 +863,14 @@ function renderArmory(){
  // A compact line of the same conditions in the actions box, so they're in view during a fight
  setHTML($("#cchips"),S.conds.map(n=>{const r=own(S.cdur,n),pos=isPositive(n);return `<span class="${pos?"up":"dn"}" title="${r?r+" round"+(r===1?"":"s")+" left":"Until cleared"}">${esc(n)}${r?` (${r})`:""}</span>`}).join(""));
  setHTML($("#wpns"),wpns||`<div class="sub">No weapons equipped.</div>`);
- setHTML($("#gear"),gear||`<div class="sub">No items.</div>`);
  // The Apply list groups conditions into Positive and Negative
  {const avail=(L.by.condition||[]).filter(c=>!S.conds.some(x=>norm(x)===norm(c.name))),grp=(l,a)=>a.length?`<optgroup label="${l}">${a.map(c=>`<option>${esc(c.name)}</option>`).join("")}</optgroup>`:"";
   $("#addcond").innerHTML=`<option value="">+ Apply condition…</option>`+grp("Positive",avail.filter(c=>isPositive(c.name)))+grp("Negative",avail.filter(c=>!isPositive(c.name)))}
- $("#addwpn").innerHTML=opts("+ Add weapon…",L.by.weapon||[]);
- $("#additem").innerHTML=opts("+ Add item…",L.by.item||[])}
+ // The add-anything lists are the GM's way to hand out loot; players take gear from the catalog
+ $("#addwpn").innerHTML=opts("+ GM: add any weapon…",L.by.weapon||[]);$("#addwpn").hidden=!isGM();
+ $("#additem").innerHTML=opts("+ GM: add any item…",L.by.item||[]);$("#additem").hidden=!isGM();
+ $("#addarm").innerHTML=opts("+ GM: add any armor…",L.by.armor||[]);$("#addarm").hidden=!isGM();
+ renderCatalog()}
 
 document.addEventListener("click",e=>{
  const g=e.target.closest("[data-hd],[data-bd],[data-un],[data-atk],[data-rl],[data-shot],[data-ad],#addcustom,#nextr");if(!g)return;
@@ -817,7 +891,7 @@ document.addEventListener("click",e=>{
   // Unequipping a tracked weapon puts its loaded rounds back in the pool
   if(d.un==="cond")delete S.cdur[S.conds[i]];
   if(d.un==="wpn"){const x=S.wpn[i],ty=wtype(x);if(ty&&x.ammo>0&&num((W(x.name)||{}).MaxAmmo)>0)S.ammo[ty]=num(S.ammo[ty])+x.ammo}
-  ({arm:S.arm,wpn:S.wpn,gear:S.gear,cond:S.conds})[d.un].splice(i,1);update()}
+  invSel=null;({arm:S.arm,wpn:S.wpn,gear:S.gear,cond:S.conds})[d.un].splice(i,1);update()}
  else if(d.ad){S.ammo[d.at]=Math.max(0,num(S.ammo[d.at])+ +d.ad);update()}
  else if(d.shot){const[wi,k]=d.shot.split("|").map(Number),x=S.wpn[wi],mx=num((W(x.name)||{}).MaxAmmo),per=magPer(mx),top=Math.min(mx,k*per);x.ammo=x.ammo===top?(k-1)*per:top;update()}
  else if(d.rl){const x=S.wpn[+d.rl],mx=num((W(x.name)||{}).MaxAmmo),ty=wtype(x),need=Math.max(0,mx-x.ammo);
@@ -861,19 +935,64 @@ document.addEventListener("change",e=>{
   ready(hand,j);addRoll({n:"Swap Weapon",k:"act",x:`${label}: ${was} → ${S.wpn[j].name}`});
   $("#atk").textContent=`${label}: ${S.wpn[j].name} ready.`;update()}
  else if(d.gi!==undefined){const g=S.gear[+d.gi];if(d.gf==="name")g.name=t.value.trim()||"Item";else g[d.gf]=Math.max(0,num(t.value));update()}
- else if(t.value&&["addcond","addwpn","additem"].includes(id)){
+ else if(t.value&&["addcond","addwpn","additem","addarm"].includes(id)){
   // A timed condition's rounds change with "Positive Duration" / "Negative Duration" bonuses (never below 1)
   if(id==="addcond")applyCondition(t.value);
-  else if(id==="addwpn"){
-   // A weapon whose library entry names its ammo type is loaded from the pool; others come loaded
-   const mx=num((W(t.value)||{}).MaxAmmo),x={name:t.value,ammo:mx},ty=mx>0?wtype(x):"";
-   if(ty){const take=Math.min(mx,num(S.ammo[ty]));x.ammo=take;S.ammo[ty]=num(S.ammo[ty])-take}
-   S.wpn.push(x);
-   // Picking up a weapon with an empty main hand readies it straight away (out of a fight there is nothing to spend)
-   // Ready it if the main hand is free, unless it's two-handed and something is in the off hand: never put a weapon away unasked
-   {const h=held();if(h.m<0&&!(isTwoH(x)&&h.o>=0))ready("main",S.wpn.length-1)}}
-  else S.gear.push({link:t.value,qty:1});
+  else if(id==="addwpn")takeWeapon(t.value);
+  else if(id==="addarm")S.bag.push(t.value);
+  else takeItem(t.value);
   update()}});
+
+// ---------- Taking gear: shared by the catalog and the GM's add-anything lists ----------
+const isGM=()=>LS.get("gm-v1")===true;
+const inShop=it=>!!it&&it.In_Shop===true;
+// A weapon whose library entry names its ammo type is loaded from the pool; others come loaded.
+// It's readied if the main hand is free, unless it's two-handed and the off hand is busy: never put a weapon away unasked.
+function takeWeapon(name){const mx=num((W(name)||{}).MaxAmmo),x={name,ammo:mx},ty=mx>0?wtype(x):"";
+ if(ty){const take=Math.min(mx,num(S.ammo[ty]));x.ammo=take;S.ammo[ty]=num(S.ammo[ty])-take}
+ S.wpn.push(x);
+ {const h=held();if(h.m<0&&!(isTwoH(x)&&h.o>=0))ready("main",S.wpn.length-1)}
+ return x}
+// A library item stacks onto the line the character already has
+function takeItem(name){const g=S.gear.find(g=>g.link&&norm(g.link)===norm(name));if(g)g.qty=num(g.qty,1)+1;else S.gear.push({link:name,qty:1})}
+// Armor goes straight into its slot; whatever was there goes into the inventory
+function wearArmor(name){const sl=slotOf(name),was=S.arm.find(n=>slotOf(n)===sl);S.arm=S.arm.filter(n=>slotOf(n)!==sl);S.arm.push(name);if(was)S.bag.push(was);return{sl,was}}
+
+// ---------- The catalog: weapons, armor and items the GM has marked "In catalog" ----------
+const CATS=[["all","All"],["weapon","Weapons"],["armor","Armor"],["item","Items"]];
+let catk="all";
+function catCard(t,it){const n=it.name,w=num(it.Weight),mx=num(it.MaxAmmo);let facts=[],have="",btn;
+ if(t==="weapon"){const held=!it.Skill&&!it.Damage&&!mx;
+  facts=held?["Held"]:[it.Skill||"One-Handed",it.Damage?"DMG "+it.Damage:"",it.Range?"Range "+it.Range:"",mx?`Magazine ${mx}${it.Ammo?" ("+it.Ammo+")":""}`:"Melee"];
+  if(num(it.Hands)===2)facts.push("Two-handed");
+  const c=S.wpn.filter(x=>norm(x.name)===norm(n)).length;have=c?`You have ${c}`:"";btn=`<button data-take="weapon|${esc(n)}">Take</button>`}
+ else if(t==="armor"){const sl=slotOf(n),worn=S.arm.some(x=>norm(x)===norm(n)),carried=S.bag.filter(x=>norm(x)===norm(n)).length;
+  facts=[sl,num(it.Armor)?`+${num(it.Armor)} mechanical`:"",num(it.Chemical)?`+${num(it.Chemical)} chemical`:""];
+  // Taken armor goes in the bag, like everything else; it's worn from the inventory
+  have=[worn?"Worn":"",carried?`${carried} in the bag`:""].filter(Boolean).join(" · ");btn=`<button data-take="armor|${esc(n)}">Take</button>`}
+ else{const cond=[].concat(it.Apply||[])[0];facts=[it.Heal!=null&&it.Heal!==""?"Heals "+it.Heal:"",cond?"Applies "+cond:""];
+  const g=S.gear.find(g=>g.link&&norm(g.link)===norm(n));have=g?`You have ${num(g.qty,1)}`:"";btn=`<button data-take="item|${esc(n)}">Take</button>`}
+ const about=it.Notes||it.Description||"";
+ return `<div class="tank"><div class="tl"><b>${esc(n)}</b><small class="sub" style="margin:0">${w} lb</small></div>`+
+  `<div class="sub">${facts.filter(Boolean).map(esc).join(" · ")}</div>${bonTags(it)}${about?`<div class="sub lore">${esc(about)}</div>`:""}`+
+  `<div class="tl" style="margin-top:6px">${btn}<small class="sub up" style="margin:0">${esc(have)}</small></div></div>`}
+function renderCatalog(){const q=norm($("#catq").value||""),all=CATS.slice(1).flatMap(([t])=>(L.by[t]||[]).filter(inShop).map(it=>({t,it})));
+ const counts=Object.fromEntries(CATS.map(([k])=>[k,k==="all"?all.length:all.filter(x=>x.t===k).length]));
+ if(catk!=="all"&&!counts[catk])catk="all";
+ $("#catk").innerHTML=CATS.filter(([k])=>k==="all"||counts[k]).map(([k,l])=>`<button data-catk="${k}"${k===catk?' class="cur"':""}>${l} (${counts[k]})</button>`).join("");
+ const shown=all.filter(x=>(catk==="all"||x.t===catk)&&(!q||norm(x.it.name+" "+(x.it.Notes||"")+" "+(x.it.Description||"")+" "+(x.it.Skill||"")).includes(q)))
+  .sort((a,b)=>a.it.name.localeCompare(b.it.name));
+ setHTML($("#catgrid"),shown.map(x=>catCard(x.t,x.it)).join("")||`<div class="sub">${all.length?"Nothing matches.":"The catalog is empty. Your GM chooses what appears here."}</div>`)}
+document.addEventListener("click",e=>{const k=e.target.closest&&e.target.closest("[data-catk]");if(k){catk=k.dataset.catk;renderCatalog();return}
+ const b=e.target.closest&&e.target.closest("[data-take]");if(!b)return;const i=b.dataset.take.indexOf("|"),t=b.dataset.take.slice(0,i),n=b.dataset.take.slice(i+1),it=W(n);
+ if(!inShop(it)&&!isGM())return;let said;
+ if(t==="weapon"){takeWeapon(it.name);said=`Took ${it.name}.`}
+ else if(t==="armor"){S.bag.push(it.name);said=`Took ${it.name}. Wear it from your inventory above.`}
+ else{takeItem(it.name);said=`Took ${it.name}.`}
+ update();
+ // update() has just recalculated the load bar, so it knows if this went over the limit
+ $("#catmsg").textContent=said+($("#load").classList.contains("dn")?` You’re over your carry limit (${$("#load").textContent.replace(/^!! Overburdened /,"")}).`:"")});
+$("#catq").addEventListener("input",renderCatalog);
 
 document.addEventListener("input",e=>{const t=e.target;if(t.dataset.m){S[t.dataset.m]=t.value;save()}});
 

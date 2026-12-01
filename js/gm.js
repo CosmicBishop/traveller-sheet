@@ -22,11 +22,11 @@ const FIELDS={
  "origin":[["HP","number","Starting HP"],["Movement","number","Starting Movement (hex)"],["Features","pick:origin-feature","Origin features it grants"]],
  "action":[["Action_Cost","number","Actions it takes, of 3 a round (blank = 1, 0 = free)"],["Roll","choose:skill","Skill to roll (blank = no roll)"],
   ["Damage","text","Damage dice, e.g. 2d6+1"],["Range","text","Range"],["Uses","number","Uses per rest (blank = unlimited)"]],
- "weapon":[["Skill","choose:skill","Skill"],["Damage","text","Damage dice (blank with no Skill = held, like a shield)"],["Range","text","Range"],
+ "weapon":[["In_Shop","bool","In the catalog (players can take it)"],["Skill","choose:skill","Skill"],["Damage","text","Damage dice (blank with no Skill = held, like a shield)"],["Range","text","Range"],
   ["Hands","number","Hands: 1, or 2 for two-handed (blank = 1)"],["MaxAmmo","number","Magazine size (blank = melee)"],["Ammo","choose:ammo","Ammo type"],
   ["Weight","number","Weight (lb)"],["Notes","text","Notes on the card"]],
- "armor":[["Slot","choose:slot","Slot"],["Armor","number","Mechanical armor"],["Chemical","number","Chemical armor"],["Weight","number","Weight (lb)"],["Notes","text","Notes on the card"]],
- "item":[["Weight","number","Weight (lb)"],["Notes","text","Notes on the card"],
+ "armor":[["In_Shop","bool","In the catalog (players can take it)"],["Slot","choose:slot","Slot"],["Armor","number","Mechanical armor"],["Chemical","number","Chemical armor"],["Weight","number","Weight (lb)"],["Notes","text","Notes on the card"]],
+ "item":[["In_Shop","bool","In the catalog (players can take it)"],["Weight","number","Weight (lb)"],["Notes","text","Notes on the card"],
   ["Heal","text","Heals when used: dice or a number, e.g. 2d6"],["Apply","parent:condition","Applies a condition when used"],["Action_Cost","number","Actions to use (blank = 1)"]],
  "condition":[["Kind","choose:kind","Positive or negative (blank = negative)"],["Duration","number","Rounds (blank = until cleared)"],
   ["Round_HP","text","HP each round, e.g. -1, +2, -1d4"]],
@@ -152,7 +152,7 @@ function render(){if(tab!=="gm")return;const d=draft(),q=norm($("#gmq").value||"
  if(!list()[gsel])gsel=items.length?items[0].i:-1;
  {const n=Object.values(d).reduce((a,x)=>a+x.length,0);$("#gmcount").textContent=`${n} entr${n===1?"y":"ies"} in the draft`}
  setHTML($("#gmlist"),items.map(({e,i})=>{const n=W.filter(w=>w.t===gtype&&w.i===i).length;
-  return `<div class="tank it${i===gsel?" sel":""}" data-gmsel="${i}" role="button" tabindex="0" aria-pressed="${i===gsel}"><div class="tl"><span>${esc(e.name)}</span>${n?`<small class="dn">!! ${n}</small>`:""}</div></div>`}).join("")
+  return `<div class="tank it${i===gsel?" sel":""}" data-gmsel="${i}" role="button" tabindex="0" aria-pressed="${i===gsel}"><div class="tl"><span>${esc(e.name)}${e.In_Shop===true?` <small class="up" title="In the catalog">◆</small>`:""}</span>${n?`<small class="dn">!! ${n}</small>`:""}</div></div>`}).join("")
   ||`<div class="sub">${list().length?"Nothing matches.":`No ${LABEL[gtype].toLowerCase()} yet. Press + New.`}</div>`);
  const e=cur();loadRows();
  // Note the name links point at when a different entry is opened (finishRename moves them if it changes)
@@ -198,7 +198,7 @@ document.addEventListener("input",e=>{const t=e.target,d=t.dataset;if(!t.closest
  else if(d.gmb!==undefined){bRows[+d.gmb][d.gmbf]=t.value;writeBonuses();saveDraft();render()}
  else if(d.gmr!==undefined&&d.gmrf==="v"){rRows[+d.gmr].v=t.value;writeReqs();saveDraft();render()}});
 document.addEventListener("change",e=>{const t=e.target,d=t.dataset;
- if(t.id==="gmmode"){LS.set(ON_KEY,t.checked);showTabBtn();if(!t.checked&&tab==="gm"){tab="char";showTab()}return}
+ if(t.id==="gmmode"){LS.set(ON_KEY,t.checked);showTabBtn();if(!t.checked&&tab==="gm"){tab="char";showTab()}update();return}
  if(!t.closest||!t.closest('[data-tab="gm"]'))return;
  if(t.id==="gmf-name"){finishRename();return}
  if(t.id==="gmtype"){select(t.value,-1);return}

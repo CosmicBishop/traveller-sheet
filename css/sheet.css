@@ -226,3 +226,24 @@ label{display:inline-flex;gap:6px;align-items:center}
 #gmlist .tl small{white-space:nowrap}
 /* Positive conditions get a green edge */
 #conds .tank.pos{border-color:var(--ok)}
+/* Inventory: equipment slots on the left, the bag on the right, details of what's picked up below */
+.inv2{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:16px;margin-top:10px;align-items:start}
+@media(max-width:760px){.inv2{grid-template-columns:1fr}}
+.eqfig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:". head ." "arms torso hands" "main legs off" ". feet .";gap:6px;margin-top:6px}
+.eq-head{grid-area:head}.eq-torso{grid-area:torso}.eq-arms{grid-area:arms}.eq-hands{grid-area:hands}.eq-legs{grid-area:legs}.eq-feet{grid-area:feet}.eq-main{grid-area:main}.eq-off{grid-area:off}
+.invgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin-top:6px}
+/* Scoped by ID so the Terminal look's button rules (brackets, hover fill) don't apply to the slots */
+#eqfig .eq,#invgrid .ic{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:2px;min-height:58px;padding:6px 8px!important;
+ text-align:left;letter-spacing:0;border:1px solid var(--line)!important;background:var(--field)!important;color:var(--ink)!important;box-shadow:none!important;cursor:pointer;min-width:0}
+#eqfig .eq::before,#eqfig .eq::after,#invgrid .ic::before,#invgrid .ic::after{content:none!important}
+#eqfig .eq small,#invgrid .ic small{color:var(--dim);font-size:.72rem}
+#eqfig .eq span,#invgrid .ic span{font-weight:700;font-size:.85rem;max-width:100%;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}
+#eqfig .eq.full{border-color:var(--amber)!important}
+#eqfig .eq:hover,#invgrid .ic:hover{border-color:var(--hi)!important}
+#invgrid .ic.empty{opacity:.4;cursor:default}
+/* Picked up, and the places it can go */
+#eqfig .lift,#invgrid .lift{outline:2px solid var(--hi);outline-offset:1px}
+#eqfig .can,#invgrid .can{border-style:dashed!important;border-color:var(--ok)!important;opacity:1}
+#invgrid .ic.empty.can{cursor:pointer}
+.invsel{margin-top:10px}
+.invsel input[type=number]{width:4.5em}
