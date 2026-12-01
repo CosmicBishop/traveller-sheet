@@ -1,10 +1,10 @@
 /* Traveller Sheet: the character sheet itself (characters, skills, feats, vis, armory, library, saves). */
 const G=[
-["Body","BDY","Δ",["Assault Rifles","Feat of Strength","Heavy Firearms","One-Handed","Shotguns","Swimming","Two-Handed","Unarmed"]],
-["Dexterity","DEX","Λ",["Lockpicking","Pickpocket","Pistols","SMGs","Throwing"]],
+["Body","BDY","Δ",["Assault Rifles","Feat of Strength","Heavy Firearms","One-Handed","Shotguns","Swimming","Two-Handed"]],
+["Dexterity","DEX","Λ",["Lockpicking","Pickpocket","Pistols","SMGs","Throwing","Traps","Unarmed","Writing"]],
 ["Agility","AGI","Φ",["Athletics","Dance","Dodge","Evasion","Stealth"]],
-["Intelligence","INT","Ψ",["Accounting","Biology","Chemistry","Electronics","Energy Weapons","First Aid","Geology","Hacking","Mechanics","Physics","Zoology"]],
-["Perception","PER","Ω",["Crossbows","Deep Search","Locate Trap","Photo & Film","Sniper Rifles"]],
+["Intelligence","INT","Ψ",["Accounting","Astronomy","Biology","Chemistry","Electronics","Energy Weapons","First Aid","Geology","Hacking","Mechanics","Physics","Zoology"]],
+["Perception","PER","Ω",["Bows","Crossbows","Deep Search","Locate Trap","Navigation","Photo & Film","Sniper Rifles","Track"]],
 ["Willpower","WILL","Җ",["Interrogation","Intimidate","Perform","Persuasion/Fast Talk","Seduction"]]];
 const DEF={name:"New character",level:1,attr:{Body:5,Dexterity:5,Agility:5,Intelligence:5,Perception:5,Willpower:5},pts:{},temp:{},feats:""};
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
@@ -341,7 +341,9 @@ const KINDS=[["feat","Feats"],["origin-feature","Origin features"],["career-feat
 const EL=[["Aer","🜁","#e6c229"],["Aqua","🜄","#3b82f6"],["Ignis","🜂","#ef4444"],["Ordo","✺","#9aa5b8"],["Perditio","❖","#8b5cf6"],["Terra","🜃","#22c55e"]];
 const nm=x=>{x=String(x).trim();return x.startsWith("[[")&&x.endsWith("]]")?x.slice(2,-2).split("|")[0].trim():x};
 const cost=it=>it?Math.max(1,+it.Cost||1):1;
-const featLeft=()=>Math.floor(CUR.lvl/2)-S.got.feat.reduce((s,n)=>s+cost(L.all[norm(n)]),0);
+// Feat points: 2 free at 1st level, then 1 more every second level
+const FEAT_START=2;
+const featLeft=()=>FEAT_START+Math.floor(CUR.lvl/2)-S.got.feat.reduce((s,n)=>s+cost(L.all[norm(n)]),0);
 function renderPts(spent,pool){const fl=featLeft();
  $("#cpts").innerHTML=`<div class="tl" title="Skill points spent / available"><span>SKILL PTS</span><b class="${spent>pool?"dn":spent===pool?"up":""}">${spent} / ${pool}</b></div><div class="tl" title="Feat points remaining"><span>FEAT PTS</span><b class="${fl<0?"dn":""}">${fl}</b></div>${lvSummary()}`}
 // Level-up note: what changed since the level was first edited (lvBase), until dismissed
@@ -691,7 +693,8 @@ function renderActions(){
 $("#dmgf").addEventListener("submit",e=>{e.preventDefault();const n=Math.floor(num($("#dmgn").value)),msg=$("#hmsg");
  if(!(n>0)){msg.textContent="Enter how much damage you took.";return}
  const spell=$("#dmgk").value==="spell",kind=spell?"Chemical":"Mechanical",b=bonuses(),arm=Math.max(0,spell?armorTotals(b).chem:armorTotals(b).mech);
- const afterArm=Math.max(0,n-arm),bar=Math.min(afterArm,Math.max(0,Math.min(S.barrier,barrierMax(b)))),hit=afterArm-bar,prev=S.hp;
+ // Armor never stops a hit completely: at least 1 point gets past it (the barrier can still soak that point)
+ const afterArm=Math.max(1,n-arm),bar=Math.min(afterArm,Math.max(0,Math.min(S.barrier,barrierMax(b)))),hit=afterArm-bar,prev=S.hp;
  S.barrier=Math.max(0,S.barrier-bar);S.hp=Math.max(0,S.hp-hit);hpChanged(prev);
  // HP can't drop below 0, so report what was actually lost and how much more the hit carried
  const lost=prev-S.hp,over=hit-lost;
