@@ -43,7 +43,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const msg=t=>{$("#gmmsg").textContent=t};
 
 // ---------- the draft ----------
-let D=null,gtype="feat",gsel=-1,bRows=[],rRows=[],rowsFor="";
+let D=null,gtype="feat",gsel=-1,bRows=[],rRows=[],rowsFor="",renaming=null;
 function blank(){return Object.fromEntries(TYPES.map(([k])=>[k,[]]))}
 // Accept any library-shaped object: keep known types, entries that are objects with a name
 function tidy(o){const d=blank();for(const[k]of TYPES)if(Array.isArray(o&&o[k]))d[k]=o[k].filter(e=>e&&typeof e==="object"&&String(e.name??"").trim()).map(e=>({...e,name:String(e.name)}));
@@ -82,6 +82,22 @@ function writeReqs(){const e=cur(),keepLevel=levelField();
   else if(r.k==="Feat"&&r.t)feats.push(r.t);
   else if((r.k==="Attribute"||r.k==="Skill")&&r.t&&r.v!==""&&!isNaN(v))e[r.t.replace(/[^A-Za-z0-9]+/g,"_")+"_req"]=v});
  if(feats.length)e.Feat_req=feats}
+
+// ---------- links between entries ----------
+// Fields that name another entry, and which type that entry is. A Features list points at the owner's own kind of feature.
+const LINKS=[["Actions",()=>"action"],["Features",g=>g==="career"?"career-feature":"origin-feature"],["Origin_req",()=>"origin"],
+ ["Career_req",()=>"career"],["Feat_req",()=>"feat"],["Apply",()=>"condition"]];
+// Every entry whose link fields name this one: [{g, i, e, field}]
+function usedBy(t,name){const d=draft(),out=[],q=norm(name);
+ for(const[g]of TYPES)d[g].forEach((e,i)=>{for(const[f,tgt]of LINKS)if(tgt(g)===t&&[].concat(e[f]||[]).some(n=>norm(n)===q))out.push({g,i,e,field:f})});
+ return out}
+// Swap one name for another in those fields (to "" removes it); a field left empty is dropped
+function relink(t,from,to){let n=0;
+ for(const{e,field}of usedBy(t,from)){const v=[].concat(e[field]).flatMap(x=>norm(x)===norm(from)?(to?[to]:[]):[x]);n++;
+  if(v.length)e[field]=v;else delete e[field]}
+ return n}
+// Types characters keep by name in their own saves, which the editor can't reach
+const ON_SHEETS=new Set(["feat","origin","career","weapon","armor","item","condition","spell","crucible"]);
 
 // ---------- checks: what the sheet won't use as written ----------
 function checks(){const d=draft(),out=[],owner={};
@@ -139,6 +155,8 @@ function render(){if(tab!=="gm")return;const d=draft(),q=norm($("#gmq").value||"
   return `<div class="tank it${i===gsel?" sel":""}" data-gmsel="${i}" role="button" tabindex="0" aria-pressed="${i===gsel}"><div class="tl"><span>${esc(e.name)}</span>${n?`<small class="dn">!! ${n}</small>`:""}</div></div>`}).join("")
   ||`<div class="sub">${list().length?"Nothing matches.":`No ${LABEL[gtype].toLowerCase()} yet. Press + New.`}</div>`);
  const e=cur();loadRows();
+ // Note the name links point at when a different entry is opened (finishRename moves them if it changes)
+ if(e&&(!renaming||renaming.t!==gtype||renaming.i!==gsel))renaming={t:gtype,i:gsel,name:e.name};
  if(!e){setHTML($("#gmform"),`<div class="tank"><div class="sub" style="margin:0">Pick an entry, or press + New.</div></div>`);}
  else{const specs=FIELDS[gtype]||[],mine=W.filter(w=>w.t===gtype&&w.i===gsel);
   setHTML($("#gmform"),`<div class="tank gmf"><div class="tl"><b>${esc(ONE[gtype].replace(/^./,c=>c.toUpperCase()))}</b><span><button data-gmdup>Duplicate</button> <button data-gmdel>Delete</button></span></div>`+
@@ -151,6 +169,8 @@ function render(){if(tab!=="gm")return;const d=draft(),q=norm($("#gmq").value||"
      `<button data-gmrdel="${i}" aria-label="Remove requirement">×</button></div>`).join("")}<div class="sub" style="margin:0">Attributes use the score, skills their base %.</div><button data-gmradd>+ Requirement</button></div>`:"")+
    (WITH_BONUS.has(gtype)?`<div class="gmsec"><b>Bonuses</b>${bRows.map((r,i)=>`<div class="gmrow"><select data-gmb="${i}" data-gmbf="t" aria-label="Bonus to"><option value="">—</option>${targetOpts(r.t)}${r.t&&![...ATTRS,...STATS,...SKILLS,...CRITS].includes(r.t)?`<option selected>${esc(r.t)}</option>`:""}</select><input type="number" data-gmb="${i}" data-gmbf="v" value="${r.v??""}" placeholder="+1" aria-label="Amount"><button data-gmbdel="${i}" aria-label="Remove bonus">×</button></div>`).join("")}<button data-gmbadd>+ Bonus</button></div>`:"")+
    `<label class="f" for="gmf-desc"><span>Description</span><textarea id="gmf-desc" data-gmk="Description" rows="5" placeholder="${esc(DESC[gtype]||"What it does, flavour text…")}">${esc(e.Description??e.Effect??"")}</textarea></label>`+
+   (()=>{const u=usedBy(gtype,e.name),verb={Actions:"Granted by",Features:"Listed by",Origin_req:"Required by",Career_req:"Required by",Feat_req:"Required by",Apply:"Applied by"};
+    return u.length?`<div class="sub gmused" style="margin:0">${[...new Set(u.map(x=>verb[x.field]))].map(v=>`${v} `+u.filter(x=>verb[x.field]===v).map(x=>`<button class="linkish" data-gmgo="${x.g}|${x.i}">${esc(x.e.name)}</button>`).join(", ")).join(" · ")}</div>`:""})()+
    (mine.length?`<div class="gmwarn">${mine.map(w=>`<div class="dn">!! ${esc(w.m)}</div>`).join("")}</div>`:`<div class="sub up" style="margin:6px 0 0">✓ The sheet reads this as written.</div>`)+`</div>`);
   // A textarea keeps what was typed when redrawn; set it when another entry is opened
   const ta=$("#gmf-desc");if(ta&&document.activeElement!==ta)ta.value=e.Description??e.Effect??""}
@@ -158,7 +178,14 @@ function render(){if(tab!=="gm")return;const d=draft(),q=norm($("#gmq").value||"
  setHTML($("#gmwarn"),W.length?W.map(w=>`<div><button class="linkish" data-gmgo="${w.t}|${w.i}">${esc(draft()[w.t][w.i].name)}</button> <small>(${esc(ONE[w.t])})</small>: ${esc(w.m)}</div>`).join(""):"✓ Everything matches what the sheet reads.")}
 
 // ---------- editing ----------
-const select=(t,i)=>{gtype=t;gsel=i;rowsFor="";render()};
+const select=(t,i)=>{gtype=t;gsel=i;rowsFor="";renaming=null;render()};
+// Renaming: the name links point at, noted when an entry is opened (render). Links follow once the new name is
+// finished (on leaving the field), not letter by letter, so a half-typed name can't grab another entry's links.
+function finishRename(){const r=renaming;renaming=null;if(!r)return;const x=draft()[r.t][r.i];if(!x)return;
+ const to=x.name.trim(),from=r.name;if(!to||norm(to)===norm(from))return;
+ if(draft()[r.t].some((y,j)=>j!==r.i&&norm(y.name)===norm(to))){renaming=r;msg(`Another ${ONE[r.t]} is already called “${to}”, so links still point at “${from}”. Pick a different name.`);return}
+ const n=relink(r.t,from,to);saveDraft();render();
+ msg(`Renamed “${from}” to “${to}”`+(n?`, and updated ${n} entr${n===1?"y that uses":"ies that use"} it.`:".")+(ON_SHEETS.has(r.t)?" Characters that already have it keep the old name on their sheets.":""))}
 document.addEventListener("input",e=>{const t=e.target,d=t.dataset;if(!t.closest||!t.closest('[data-tab="gm"]'))return;
  if(t.id==="gmq"){render();return}
  const x=cur();if(!x)return;
@@ -173,6 +200,7 @@ document.addEventListener("input",e=>{const t=e.target,d=t.dataset;if(!t.closest
 document.addEventListener("change",e=>{const t=e.target,d=t.dataset;
  if(t.id==="gmmode"){LS.set(ON_KEY,t.checked);showTabBtn();if(!t.checked&&tab==="gm"){tab="char";showTab()}return}
  if(!t.closest||!t.closest('[data-tab="gm"]'))return;
+ if(t.id==="gmf-name"){finishRename();return}
  if(t.id==="gmtype"){select(t.value,-1);return}
  if(t.id==="gmfile"){const f=t.files[0];t.value="";if(!f)return;
   f.text().then(s=>{let o;try{o=JSON.parse(s)}catch(err){msg(`Couldn’t read ${f.name}.`);return}
@@ -203,7 +231,11 @@ document.addEventListener("click",e=>{const g=e.target.closest&&e.target.closest
   (async()=>{let o=null;try{const r=await fetch("library.json",{cache:"no-cache"});if(r.ok)o=JSON.parse(await r.text())}catch(err){}
    D=tidy(o||clone(L.by||{}));saveDraft();select(gtype,-1);msg(o?"Started again from the site’s library.":"Couldn’t reach the site, so started again from the library this sheet has.")})();return}
  const x=cur();if(!x)return;
- if(d.gmdel!==undefined){if(!confirm(`Delete “${x.name}” from the draft?`))return;list().splice(gsel,1);saveDraft();select(gtype,-1);msg(`Deleted ${x.name}.`);return}
+ // Deleting something still in use names who uses it, and takes it out of them too so nothing is left pointing at it
+ if(d.gmdel!==undefined){const u=usedBy(gtype,x.name);
+  if(!confirm(u.length?`“${x.name}” is used by ${u.map(y=>y.e.name).join(", ")}. Delete it and take it out of ${u.length===1?"that entry":"those entries"}?`:`Delete “${x.name}” from the draft?`))return;
+  const n=u.length?relink(gtype,x.name,""):0;list().splice(gsel,1);saveDraft();select(gtype,-1);
+  msg(`Deleted ${x.name}`+(n?` and took it out of ${n} entr${n===1?"y":"ies"}.`:".")+(ON_SHEETS.has(gtype)?" Characters that already have it keep it on their sheets.":""));return}
  if(d.gmdup!==undefined){const c=clone(x);c.name=x.name+" copy";list().push(c);saveDraft();select(gtype,list().length-1);return}
  if(d.gmbadd!==undefined)bRows.push({t:"",v:""});
  else if(d.gmbdel!==undefined){bRows.splice(+d.gmbdel,1);writeBonuses()}
