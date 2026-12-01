@@ -166,7 +166,8 @@ function landing(e){
  // Spells and actions used without a roll (no d100) only tumble when there's damage to show
  if(e.k==="cast"||(e.k==="act"&&e.d==null))return e.dmg==null?null:{n:e.dmg,a:"DAMAGE",b:""};
  const ok=!!e.ok,atk=e.k==="atk",dmg=e.dmg!=null?` ${e.dmg} DMG`:"";
- return{n:e.d,a:`${e.d} ${ok?"<=":">"} ${e.v}`,b:atk?(ok?"HIT":"MISS")+dmg:(ok?"SUCCESS":"FAILURE")+(ok?dmg:""),bad:!ok}}
+ // resWord (sheet.js) names criticals and fumbles the same way the log does
+ return{n:e.d,a:`${e.d} ${+e.d<=+e.v?"<=":">"} ${e.v}`,b:resWord(ok,e.cr,atk)+(ok?dmg:""),bad:!ok}}
 function tumble(e){if(!crt()||!O.dice||RM.matches)return;const L=landing(e);if(!L)return;
  const pre=tray.firstChild,big=e.k==="dice"||e.k==="cast"||(e.k==="act"&&e.d==null)?99:100,frames=[];
  for(let i=0;i<9;i++){const k=i%4;frames.push(k===0?DIE.box(...PIPS[rnd(6)-1]):k===1?DIE.tilt():k===2?DIE.diamond(rnd(big)):DIE.side())}

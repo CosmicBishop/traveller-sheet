@@ -92,7 +92,7 @@ const save=()=>{const c=IDX.list.find(c=>c.id===IDX.cur);if(c)c.name=S.name;MEM[
 window.addEventListener("storage",e=>{if(e.key==="chars-v1"&&mergeIndex())renderChars()});
 
 // Shorthand names for bonuses, written the way the library exporter also accepts them
-const BONUS_ALIAS={hp:"maxhp",barrier:"energybarrier",mecharmor:"mechanicalarmor",physicalarmor:"mechanicalarmor",chemarmor:"chemicalarmor",spellresistance:"chemicalarmor"};
+const BONUS_ALIAS={carryweight:"maxweight",weightlimit:"maxweight",hp:"maxhp",barrier:"energybarrier",mecharmor:"mechanicalarmor",physicalarmor:"mechanicalarmor",chemarmor:"chemicalarmor",spellresistance:"chemicalarmor"};
 const bkey=k=>{const q=norm(k);return BONUS_ALIAS[q]||q};
 // noAuto leaves out the origin/career features that are granted automatically: their requirements are
 // checked against stats without them, so a feature can never unlock itself with its own bonus
@@ -114,8 +114,8 @@ function reqStats(){const b=bonuses(true),attr={},skill={};
    skill[norm(n)]=skill[norm(n.replace("&","and"))]=v})});
  return{lvl:Math.max(1,Math.floor(S.level)||1),attr,skill}}
 // Lines in the Features & Bonuses box that won't do anything, with the reason
-const KNOWN=new Set(["actions","maxhp","armor","mechanicalarmor","chemicalarmor","energybarrier","movement","initiative",...Object.keys(BONUS_ALIAS)]);
-G.forEach(([k,ab,,sk])=>{KNOWN.add(norm(k));KNOWN.add(norm(ab));sk.forEach(n=>{KNOWN.add(norm(n));KNOWN.add(norm(n.replace("&","and")))})});
+const KNOWN=new Set(["maxweight","positiveduration","negativeduration","critrange","fumblerange","actions","maxhp","armor","mechanicalarmor","chemicalarmor","energybarrier","movement","initiative",...Object.keys(BONUS_ALIAS)]);
+G.forEach(([k,ab,,sk])=>{KNOWN.add(norm(k));KNOWN.add(norm(ab));sk.forEach(n=>{for(const s of ["","critrange","fumblerange"]){KNOWN.add(norm(n)+s);KNOWN.add(norm(n.replace("&","and"))+s)}})});
 function featIssues(){const out=[];
  S.feats.split("\n").forEach((l,i)=>{if(!l.trim())return;const c=l.indexOf(":"),at=`Line ${i+1}: `;
   if(c<0){out.push(at+`no “:”, so it’s ignored. Write it as Name: ${l.trim()}`);return}
@@ -153,7 +153,7 @@ function fill(){$("[data-name]").value=S.name;sizeName();$("#diff").value=S.diff
 function update(){calc(true);calc()}
 function calc(dry){
  REQ=null;dedupeArmor();
- const b=bonuses(),lvl=Math.max(1,Math.floor(S.level)||1),cap=10+lvl*5,pool=120+(lvl-1)*40;let spent=0;const A={};CUR={lvl,attr:{},skill:{},fin:{},apMax:Math.max(0,AP_BASE+Math.round(b.actions||0))};
+ const b=bonuses(),lvl=Math.max(1,Math.floor(S.level)||1),cap=10+lvl*5,pool=120+(lvl-1)*40;let spent=0;const A={};CUR={lvl,attr:{},skill:{},fin:{},apMax:Math.max(0,AP_BASE+Math.round(b.actions||0)),bon:b};
  G.forEach(([k,ab])=>{
   const bb=(b[norm(k)]||0)+(b[norm(ab)]||0),e=(+S.attr[k]||0)+bb,m=mult(e);
   A[k]={f:3*e,m};CUR.attr[norm(k)]=CUR.attr[norm(ab)]=e;
@@ -166,7 +166,9 @@ function calc(dry){
   r._t=fin;CUR.skill[norm(n)]=CUR.skill[norm(n.replace("&","and"))]=base;CUR.fin[norm(n)]=CUR.fin[norm(n.replace("&","and"))]=fin;
   const nm=r.querySelector(".nm");
   nm.textContent=n+(sb?" ✦":"");
-  nm.title=`Base ${a.f} + (${p} × ${Math.round(a.m*1000)/10}%)`+(sb?` ${sb>0?"+":""}${sb} bonus`:"")+(t?` ${t>0?"+":""}${t} temp`:"")+(D?` ${D>0?"+":""}${D} difficulty`:"")+` · d100 under ${fin}`;
+  nm.title=`Base ${a.f} + (${p} × ${Math.round(a.m*1000)/10}%)`+(sb?` ${sb>0?"+":""}${sb} bonus`:"")+(t?` ${t>0?"+":""}${t} temp`:"")+(D?` ${D>0?"+":""}${D} difficulty`:"")+` · d100 under ${fin}`+critText(n);
+  // A widened critical range is marked on the skill's name, like ✦ marks a bonus
+  {const c=critOf(n);if(c.c>1||c.f>1)nm.textContent+=" ✶"}
   r.querySelector(".eff").innerHTML=base+(t||D?` <small class="${t+D>0?"up":t+D<0?"dn":""}">→${fin}</small>`:"");
   r.querySelector("[data-pts]").classList.toggle("dn",p>cap);
   r.querySelector("[data-temp]").className=t>0?"up":t<0?"dn":""});
@@ -185,11 +187,24 @@ function calc(dry){
  $("#cap").textContent=cap;const libN=Object.values(L.by).reduce((a,x)=>a+x.length,0);$("#lcount").textContent=libN?libN+" entries"+(LIBSRC?" · "+LIBSRC:""):"empty";renderFeats();renderVis();renderDossier();renderArmory();renderActions();renderLog();renderJournal();
  save();renderChars();renderFeatWarn()}
 
+// ---------- Critical ranges ----------
+// By default a roll of 1 is a critical success and 100 a critical failure (a fumble). "Crit Range +N" and
+// "Fumble Range +N" widen them for every skill; "<Skill> Crit Range" / "<Skill> Fumble Range" for one skill.
+// A critical always succeeds and a fumble always fails, whatever the target.
+function critOf(sk){const b=CUR.bon||{},k=norm(sk),k2=norm(String(sk).replace("&","and"));
+ const pick=s=>(b[s]||0)+(b[k+s]||0)+(k2!==k?b[k2+s]||0:0);
+ return{c:Math.max(0,Math.min(100,1+pick("critrange"))),f:Math.max(0,Math.min(100,1+pick("fumblerange")))}}
+const critText=sk=>{const{c,f}=critOf(sk);return` · crit ${c?(c>1?"1–"+c:"1"):"none"} · fumble ${f?(f>1?(101-f)+"–100":"100"):"none"}`};
+// Roll d100 for a skill against target t: {d, ok, cr} where cr is "crit", "fumble" or ""
+function d100(sk,t){const d=1+Math.floor(Math.random()*100),{c,f}=critOf(sk),cr=d<=c?"crit":d>100-f?"fumble":"";
+ return{d,cr,ok:cr==="crit"?true:cr==="fumble"?false:d<=t}}
+// The word for a result, used by the roll line, the log and the dice tray
+const resWord=(ok,cr,atk)=>cr==="crit"?(atk?"CRITICAL HIT":"CRITICAL"):cr==="fumble"?"FUMBLE":atk?(ok?"HIT":"MISS"):(ok?"SUCCESS":"FAILURE");
 function roll(r){
- const t=r._t,d=Math.floor(Math.random()*100)+1,ok=d<=t,el=$("#roll");
+ const t=r._t,{d,ok,cr}=d100(r.dataset.n,t),el=$("#roll");
  el.style.display="block";
- el.innerHTML=`&gt; <b>${esc(r.dataset.n)}</b> ${d} ${ok?"≤":">"} ${t} · <b class="${ok?"up":"dn"}">${ok?"SUCCESS":"FAILURE"}</b>`;
- addRoll({n:r.dataset.n,d,v:t,ok,df:S.diff,k:"skill"})}
+ el.innerHTML=`&gt; <b>${esc(r.dataset.n)}</b> ${d} ${d<=t?"≤":">"} ${t} · <b class="${ok?"up":"dn"}">${resWord(ok,cr)}</b>`;
+ addRoll({n:r.dataset.n,d,v:t,ok,cr,df:S.diff,k:"skill"})}
 
 // Roll a dice expression like "2d6+3", "d8", "1d6+1d4-1". Trailing text ("2d6 fire") is kept as rest.
 // Returns null when the text doesn't start with a dice expression.
@@ -217,7 +232,7 @@ function renderLog(){
   if(e.k==="note")return `<div class="rl"><span><b>${esc(e.n)}</b>${e.x?` <small>${esc(e.x)}</small>`:""}</span><b class="${e.bad?"dn":"up"}">${esc(e.lbl||"")}</b></div>`;
   if(e.k==="cast")return `<div class="rl"><span><b>${esc(e.n)}</b>${dmg(e)}${e.x?` <small>${esc(e.x)}</small>`:""}</span><b class="up">CAST</b></div>`;
   const atk=e.k==="atk",ok=!!e.ok,df=+e.df||0;
-  return `<div class="rl"><span><b>${esc(e.n)}</b> ${+e.d} ${ok?"≤":">"} ${+e.v}${df?` <small>${esc(DIFFN[df]||"")} ${df>0?"+":""}${df}</small>`:""}${dmg(e)}${e.x?` <small>${esc(e.x)}</small>`:""}</span><b class="${ok?"up":"dn"}">${atk?(ok?"HIT":"MISS"):(ok?"SUCCESS":"FAILURE")}</b></div>`}).join("");
+  return `<div class="rl"><span><b>${esc(e.n)}</b> ${+e.d} ${+e.d<=+e.v?"≤":">"} ${+e.v}${df?` <small>${esc(DIFFN[df]||"")} ${df>0?"+":""}${df}</small>`:""}${dmg(e)}${e.x?` <small>${esc(e.x)}</small>`:""}</span><b class="${ok?"up":"dn"}">${resWord(ok,e.cr,atk)}</b></div>`}).join("");
  $$("[data-rlog]").forEach(el=>el.innerHTML=`<div class="ch"><span>ROLL LOG</span><span>${S.rolls.length?`<button data-rclear>Clear</button>`:"last 10"}</span></div>${rows||`<div class="sub" style="margin:0">Nothing yet. Roll a skill, attack, or cast a spell.</div>`}`)}
 document.addEventListener("click",e=>{if(!e.target.closest("[data-rclear]"))return;S.rolls=[];renderLog();save()});
 
@@ -252,7 +267,7 @@ document.addEventListener("click",e=>{
 
 // Switch to a stored character without saving the current one first (callers save when needed)
 function loadChar(id){IDX.cur=id;lvBase=null;let o;try{o=MEM[id]||fix(LS.get("char-"+id)||DEF)}catch(e){o=fix(DEF)}S=o;
- fsel=null;["#atk","#amsg","#rmsg","#vmsg","#hmsg"].forEach(s=>$(s).textContent="");$("#roll").style.display="none";fill();update()}
+ fsel=null;["#atk","#amsg","#rmsg","#vmsg","#hmsg","#imsg"].forEach(s=>$(s).textContent="");$("#roll").style.display="none";fill();update()}
 function addChar(o){if(IDX.list.some(c=>c.id===IDX.cur))save();const id=newId();IDX.list.push({id,name:o.name});MEM[id]=o;loadChar(id)}
 function renderChars(){const o=IDX.list.map(c=>`<option value="${c.id}"${c.id===IDX.cur?" selected":""}>${esc((c.id===IDX.cur?S.name:c.name)||"Unnamed")}</option>`).join("");
  setHTML($("#chars"),o);setHTML($("#chars2"),o+`<option value="__new">+ New character…</option>`);
@@ -616,9 +631,29 @@ document.addEventListener("click",e=>{const g=e.target.closest("[data-basic]");i
  addRoll({n,k:"act",x:n==="Movement"?`up to ${moveTotal()} hex`:""});
  msg.textContent=`${n}: ${apLeft()} action${apLeft()===1?"":"s"} left.`;update()});
 const usesOf=a=>{const max=Math.max(0,Math.floor(num(a.it&&a.it.Uses))),used=own(S.used,norm(a.name))||0;return{max,left:Math.max(0,max-used)}};
+// ---------- Consumables: library items with Heal and/or Apply, used up one at a time ----------
+const usable=it=>!!it&&((it.Heal!=null&&it.Heal!=="")||!![].concat(it.Apply||[])[0]);
+function renderUsables(){const rows=S.gear.map((g,i)=>({g,i,it:g.link?W(g.link):null})).filter(x=>usable(x.it));
+ setHTML($("#usables"),rows.map(({g,i,it})=>{const q=num(g.qty,1),c=apCost(it),short=c>apLeft(),cond=[].concat(it.Apply||[])[0];
+  const fx=[it.Heal!=null&&it.Heal!==""?`Heals ${esc(it.Heal)}`:"",cond?`Applies ${esc(cond)}`:""].filter(Boolean).join(" · ");
+  return `<div class="tank${q<1?" lock":""}"><div class="tl"><b>${esc(g.link)} <small>× ${q}</small></b><small class="sub${short&&q>0?" dn":""}" style="margin:0">${apLabel(c)}</small></div>`+
+   `<div class="sub">${fx}</div>${it.Notes?`<div class="sub">${esc(it.Notes)}</div>`:""}`+
+   `<div class="btns"><button data-useitem="${i}"${q<1||short?" disabled":""}>${q<1?"None left":short?`Needs ${apLabel(c)}`:"Use"}</button></div></div>`}).join("")||
+  `<div class="sub">No consumables. Items that heal or apply a condition show here once the character carries them.</div>`)}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-useitem]");if(!b)return;
+ const g=S.gear[+b.dataset.useitem],it=g&&g.link?W(g.link):null,msg=$("#imsg");if(!usable(it))return;
+ if(num(g.qty,1)<1){msg.textContent=`No ${g.link} left.`;return}
+ if(!spendAP(apCost(it),g.link,msg))return;
+ g.qty=num(g.qty,1)-1;const did=[];
+ if(it.Heal!=null&&it.Heal!==""){const a=hpAmount(it.Heal);if(a){const got=changeHp(Math.abs(a.n));did.push(`healed ${got}${a.detail?" "+a.detail:""}`)}}
+ const cond=[].concat(it.Apply||[])[0];if(cond){const r=applyCondition(cond);did.push(`${r.name}${r.rounds?` (${r.rounds} round${r.rounds===1?"":"s"})`:""}`)}
+ addRoll({n:g.link,k:"note",lbl:"USED",x:did.join(" · ")});
+ msg.textContent=`Used ${g.link}${did.length?": "+did.join(", "):""}. ${g.qty} left.`;
+ update()});
+
 function renderActions(){
  const list=grantedActions();
- renderAP();
+ renderAP();renderUsables();
  setHTML($("#acts"),list.map(a=>{const it=a.it||{},{max,left}=usesOf(a),c=apCost(it),short=c>apLeft(),out=max&&!left,roll=it.Roll,t=roll?CUR.fin[norm(roll)]:null;
   const facts=[roll?`${esc(roll)} (${t??`<b class="dn" title="No skill called ${esc(roll)} on this sheet">?</b>`})`:"",
    it.Damage?"DMG "+esc(it.Damage):"",it.Range?"Range "+esc(it.Range):""].filter(Boolean).join(" · ");
@@ -669,15 +704,30 @@ document.addEventListener("click",e=>{
  if(!spendAP(apCost(it),a.name,msg))return;
  if(max)S.used[k]=(own(S.used,k)||0)+1;
  const tail=max?` (${left-1} of ${max} uses left)`:"";
- if(t!=null){const r=Math.floor(Math.random()*100)+1,ok=r<=t,dm=ok&&it.Damage?rollDice(it.Damage):null;
-  addRoll({n:`${a.name} [${it.Roll}]`,d:r,v:t,ok,df:S.diff,k:"act",dmg:dm?dm.total:null,x:ok&&it.Damage?(dm?dmgText(it.Damage,dm):"DMG "+it.Damage):""});
-  msg.textContent=`${a.name}: ${r} ${ok?"≤":">"} ${t}, ${ok?"success":"failure"}${dm?`, ${dm.total} dmg`:""}${tail}.`}
+ if(t!=null){const{d:r,ok,cr}=d100(it.Roll,t),dm=ok&&it.Damage?rollDice(it.Damage):null;
+  addRoll({n:`${a.name} [${it.Roll}]`,d:r,v:t,ok,cr,df:S.diff,k:"act",dmg:dm?dm.total:null,x:ok&&it.Damage?(dm?dmgText(it.Damage,dm):"DMG "+it.Damage):""});
+  msg.textContent=`${a.name}: ${r} ${r<=t?"≤":">"} ${t}, ${resWord(ok,cr).toLowerCase()}${dm?`, ${dm.total} dmg`:""}${tail}.`}
  else{const dm=it.Damage?rollDice(it.Damage):null;
   addRoll({n:a.name,k:"act",dmg:dm?dm.total:null,x:it.Damage?(dm?dmgText(it.Damage,dm):"DMG "+it.Damage):""});
   msg.textContent=`Used ${a.name}${dm?`, ${dm.total} dmg`:""}${tail}.`}
  update()});
 
 // ---------- Hands: a main hand and an off hand ----------
+// Conditions are Positive or Negative (the library's Kind; anything else, Dying included, counts as Negative)
+const isPositive=n=>norm(n)!=="dying"&&norm((W(n)||{}).Kind)==="positive";
+// Put a condition on the character (from the Apply list or a consumable). A timed one gets its library Duration,
+// changed by "Positive Duration" / "Negative Duration" bonuses (never below 1); applying it again restarts the count.
+function applyCondition(n){const nm=((L.by.condition||[]).find(c=>norm(c.name)===norm(n))||{name:n}).name;
+ if(!S.conds.some(x=>norm(x)===norm(nm)))S.conds.push(nm);
+ const it=W(nm)||{},r=Math.floor(num(it.Duration??it.Rounds));
+ if(r>0)S.cdur[nm]=Math.max(1,r+Math.round(num(isPositive(nm)?CUR.bon.positiveduration:CUR.bon.negativeduration)));
+ return{name:nm,rounds:own(S.cdur,nm)}}
+// An HP change written like "-1", "+2", "-1d4" or "2d6": returns the rolled amount (negative = damage) and the detail, or null
+function hpAmount(v){const m=String(v??"").trim().match(/^([+-])?\s*(.+)$/);if(!m)return null;const neg=m[1]==="-";
+ if(/^\d+$/.test(m[2]))return{n:(neg?-1:1)*+m[2],detail:""};
+ const r=rollDice(m[2]);return r&&!r.rest?{n:(neg?-1:1)*r.total,detail:r.detail}:null}
+// Change HP by n (damage goes straight to HP, past armor and barrier) and report what actually happened
+function changeHp(n){const prev=S.hp;S.hp=n<0?Math.max(0,S.hp+n):capHp(Math.min(hpCap(),S.hp)+n);hpChanged(prev);return S.hp-prev}
 const isTwoH=x=>!!x&&num((W(x.name)||{}).Hands)===2;
 // Index in S.wpn of the weapon in each hand (-1 = empty). A two-handed weapon in the main hand fills both,
 // and one can never sit in the off hand, so either case leaves the off hand empty.
@@ -731,28 +781,35 @@ function renderArmory(){
  setHTML($("#ammo"),ammoTypes().map(t=>`<div class="tank${used[t]?" on":""}"><div class="tl"><b>${esc(t)}</b><input type="number" min="0" data-ammotype="${esc(t)}" value="${num(S.ammo[t])}" aria-label="${esc(t)} spare rounds"></div><div class="btns">${[-10,-1,1,10].map(v=>`<button data-ad="${v}" data-at="${esc(t)}" aria-label="${v>0?"Add":"Remove"} ${Math.abs(v)} ${esc(t)}">${v>0?"+":""}${v}</button>`).join("")}</div>${used[t]?`<div class="sub">${used[t].map(esc).join(", ")}</div>`:""}</div>`).join(""));
  const gear=S.gear.map((g,i)=>{const it=g.link?W(g.link)||{}:g,uw=g.link?num(it.Weight):num(g.weight),q=num(g.qty,1);wt+=uw*q;
   return `<div class="tank"><div class="tl">${g.link?`<b>${esc(g.link)}</b>`:`<input type="text" data-gi="${i}" data-gf="name" value="${esc(g.name||"Item")}" aria-label="Item name">`}<span>× <input type="number" data-gi="${i}" data-gf="qty" value="${q}" aria-label="Quantity"> ${g.link?uw+" lb":`<input type="number" data-gi="${i}" data-gf="weight" value="${uw}" aria-label="Unit weight"> lb`} <button data-un="gear" data-i="${i}" aria-label="Remove item">×</button></span></div>${it.Notes?`<div class="sub">${esc(it.Notes)}</div>`:""}</div>`}).join("");
- const conds=S.conds.map((n,i)=>{const it=W(n)||{},r=own(S.cdur,n),dy=norm(n)==="dying";
-  return `<div class="tank${dy?" down":""}"><div class="tl"><b class="dn">${dy?"**":"!!"} ${esc(n)}</b><span><label class="sub" style="margin:0" title="Rounds left. Leave blank to last until cleared.">RND <input type="number" min="0" data-cdur="${esc(n)}" value="${r||""}" placeholder="∞" aria-label="${esc(n)} rounds left"></label> <button data-un="cond" data-i="${i}" aria-label="Clear ${esc(n)}">×</button></span></div><div class="sub">${esc(it.Effect||it.Description||(dy?"At 0 HP. Healing above 0 clears this.":""))}</div>${bonTags(it)}</div>`}).join("");
- const mx=Math.max(10,num(CUR.attr.body)*10),over=wt>mx,pc=Math.min(100,wt/mx*100);
+ const conds=S.conds.map((n,i)=>{const it=W(n)||{},r=own(S.cdur,n),dy=norm(n)==="dying",pos=isPositive(n);
+  return `<div class="tank${dy?" down":""}${pos?" pos":""}"><div class="tl"><b class="${pos?"up":"dn"}">${dy?"**":pos?"++":"!!"} ${esc(n)} <small>${pos?"positive":"negative"}</small></b><span><label class="sub" style="margin:0" title="Rounds left. Leave blank to last until cleared.">RND <input type="number" min="0" data-cdur="${esc(n)}" value="${r||""}" placeholder="∞" aria-label="${esc(n)} rounds left"></label> <button data-un="cond" data-i="${i}" aria-label="Clear ${esc(n)}">×</button></span></div><div class="sub">${esc(it.Effect||it.Description||(dy?"At 0 HP. Healing above 0 clears this.":""))}</div>${bonTags(it)}</div>`}).join("");
+ // Carry limit: 10 lb per point of Body, plus "Max Weight" bonuses
+ const mx=Math.max(10,num(CUR.attr.body)*10+Math.round(num(CUR.bon.maxweight))),over=wt>mx,pc=Math.min(100,wt/mx*100);
  $("#load").textContent=`${over?"!! Overburdened ":""}${Math.round(wt*10)/10} / ${mx} lb`;$("#load").className=over?"dn":"";
  $("#loadbar").style.width=pc+"%";$("#loadbar").style.background=over?"var(--bad)":pc>80?"#d9822b":"var(--ok)";
  setHTML($("#conds"),conds||`<div class="sub">No active conditions.</div>`);
  // A compact line of the same conditions in the actions box, so they're in view during a fight
- setHTML($("#cchips"),S.conds.map(n=>{const r=own(S.cdur,n),dy=norm(n)==="dying";return `<span class="${dy?"dn":""}" title="${r?r+" round"+(r===1?"":"s")+" left":"Until cleared"}">${esc(n)}${r?` (${r})`:""}</span>`}).join(""));
+ setHTML($("#cchips"),S.conds.map(n=>{const r=own(S.cdur,n),pos=isPositive(n);return `<span class="${pos?"up":"dn"}" title="${r?r+" round"+(r===1?"":"s")+" left":"Until cleared"}">${esc(n)}${r?` (${r})`:""}</span>`}).join(""));
  setHTML($("#wpns"),wpns||`<div class="sub">No weapons equipped.</div>`);
  setHTML($("#gear"),gear||`<div class="sub">No items.</div>`);
- $("#addcond").innerHTML=opts("+ Apply condition…",(L.by.condition||[]).filter(c=>!S.conds.some(x=>norm(x)===norm(c.name))));
+ // The Apply list groups conditions into Positive and Negative
+ {const avail=(L.by.condition||[]).filter(c=>!S.conds.some(x=>norm(x)===norm(c.name))),grp=(l,a)=>a.length?`<optgroup label="${l}">${a.map(c=>`<option>${esc(c.name)}</option>`).join("")}</optgroup>`:"";
+  $("#addcond").innerHTML=`<option value="">+ Apply condition…</option>`+grp("Positive",avail.filter(c=>isPositive(c.name)))+grp("Negative",avail.filter(c=>!isPositive(c.name)))}
  $("#addwpn").innerHTML=opts("+ Add weapon…",L.by.weapon||[]);
  $("#additem").innerHTML=opts("+ Add item…",L.by.item||[])}
 
 document.addEventListener("click",e=>{
  const g=e.target.closest("[data-hd],[data-bd],[data-un],[data-atk],[data-rl],[data-shot],[data-ad],#addcustom,#nextr");if(!g)return;
- if(g.id==="nextr"){const gone=[];
+ if(g.id==="nextr"){const gone=[],ticks=[];
+  // Conditions with "HP each round" act first (straight to HP), then every timed condition counts down
+  S.conds.slice().forEach(n=>{const it=W(n)||{},a=it.Round_HP!=null&&it.Round_HP!==""?hpAmount(it.Round_HP):null;if(!a||!a.n)return;
+   const did=changeHp(a.n);ticks.push(`${n} ${did>=0?"+":"−"}${Math.abs(did)} HP`);
+   addRoll({n,k:"note",lbl:`${did>=0?"+":"−"}${Math.abs(did)} HP`,bad:did<0,x:`each round: ${it.Round_HP}${a.detail?" "+a.detail:""}`})});
   S.conds=S.conds.filter(n=>{if(!own(S.cdur,n))return true;if(--S.cdur[n]>0)return true;delete S.cdur[n];gone.push(n);return false});
   S.ap=0;$("#amsg").textContent=$("#atk").textContent="";
   // Recalculate first: a condition that just wore off may have been lowering the number of actions
   update();
-  $("#rmsg").textContent=`New round: ${apMax()} action${apMax()===1?"":"s"} back.`+(gone.length?` ${gone.join(", ")} wore off.`:"");return}
+  $("#rmsg").textContent=`New round: ${apMax()} action${apMax()===1?"":"s"} back.`+(ticks.length?` ${ticks.join(", ")}.`:"")+(gone.length?` ${gone.join(", ")} wore off.`:"");return}
  const d=g.dataset,i=+d.i;
  if(d.hd){const prev=S.hp;S.hp=capHp(Math.min(hpCap(),prev)+ +d.hd);hpChanged(prev);update()}
  else if(d.bd){const m=barrierMax();S.barrier=d.bd==="full"?m:Math.max(0,Math.min(m,Math.min(m,S.barrier)+ +d.bd));update()}
@@ -778,10 +835,10 @@ document.addEventListener("click",e=>{
   if(num(it.MaxAmmo)>0&&x.ammo<=0)return;
   if(!spendAP(1,x.name,$("#atk")))return;
   if(num(it.MaxAmmo)>0)x.ammo--;
-  const r=Math.floor(Math.random()*100)+1,ok=r<=t;
+  const{d:r,ok,cr}=d100(sk,t);
   const dm=ok&&it.Damage?rollDice(it.Damage):null;
-  addRoll({n:x.name+" ["+sk+"]",d:r,v:t,ok,df:S.diff,k:"atk",dmg:dm?dm.total:null,x:ok&&it.Damage?(dm?dmgText(it.Damage,dm):"DMG "+it.Damage):""});
-  $("#atk").innerHTML=`&gt;&gt; <b>${esc(x.name)}</b> [${esc(sk)}] ${r} ${ok?"≤":">"} ${t} · <b class="${ok?"up":"dn"}">${ok?"HIT":"MISS"}</b>`+
+  addRoll({n:x.name+" ["+sk+"]",d:r,v:t,ok,cr,df:S.diff,k:"atk",dmg:dm?dm.total:null,x:ok&&it.Damage?(dm?dmgText(it.Damage,dm):"DMG "+it.Damage):""});
+  $("#atk").innerHTML=`&gt;&gt; <b>${esc(x.name)}</b> [${esc(sk)}] ${r} ${r<=t?"≤":">"} ${t} · <b class="${ok?"up":"dn"}">${resWord(ok,cr,true)}</b>`+
    (ok?(dm?` · <b>${dm.total} dmg</b>${dm.rest?" "+esc(dm.rest):""} <small>${esc(it.Damage)}: ${esc(dm.detail)}</small>`:` (${esc(it.Damage||"—")})`):"");
   update()}
  else if(g.id==="addcustom"){S.gear.push({name:"Field ration / salvage",qty:1,weight:1});update()}});
@@ -805,7 +862,8 @@ document.addEventListener("change",e=>{
   $("#atk").textContent=`${label}: ${S.wpn[j].name} ready.`;update()}
  else if(d.gi!==undefined){const g=S.gear[+d.gi];if(d.gf==="name")g.name=t.value.trim()||"Item";else g[d.gf]=Math.max(0,num(t.value));update()}
  else if(t.value&&["addcond","addwpn","additem"].includes(id)){
-  if(id==="addcond"){S.conds.push(t.value);const it=W(t.value)||{},r=Math.floor(num(it.Duration??it.Rounds));if(r>0)S.cdur[t.value]=r}
+  // A timed condition's rounds change with "Positive Duration" / "Negative Duration" bonuses (never below 1)
+  if(id==="addcond")applyCondition(t.value);
   else if(id==="addwpn"){
    // A weapon whose library entry names its ammo type is loaded from the pool; others come loaded
    const mx=num((W(t.value)||{}).MaxAmmo),x={name:t.value,ammo:mx},ty=mx>0?wtype(x):"";

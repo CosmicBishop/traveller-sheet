@@ -9,8 +9,10 @@ const TYPES=[["feat","Feats"],["origin-feature","Origin features"],["career-feat
 const LABEL=Object.fromEntries(TYPES),ONE={feat:"feat","origin-feature":"origin feature","career-feature":"career feature",career:"career",origin:"origin",
  action:"action",weapon:"weapon",armor:"armor",item:"item",condition:"condition",spell:"spell",crucible:"crucible",journal:"journal entry"};
 const ELN=EL.map(e=>e[0]),ATTRS=G.map(g=>g[0]),SKILLS=G.flatMap(g=>g[3]);
-const STATS=["Max HP","Mechanical Armor","Chemical Armor","Energy Barrier","Movement","Initiative","Actions"];
-const CHOICES={skill:SKILLS,ammo:AMMO,slot:SLOTS,category:["Lore","Quest","NPC","Location","Handout"],status:["Active","Done","Failed"]};
+const STATS=["Max HP","Mechanical Armor","Chemical Armor","Energy Barrier","Movement","Initiative","Actions","Max Weight","Positive Duration","Negative Duration","Crit Range","Fumble Range"];
+// Per-skill critical ranges, e.g. "Pistols Crit Range +4" (crit on 1–5) or "Pistols Fumble Range +2" (fumble on 98–100)
+const CRITS=SKILLS.flatMap(s=>[s+" Crit Range",s+" Fumble Range"]);
+const CHOICES={skill:SKILLS,ammo:AMMO,slot:SLOTS,kind:["Positive","Negative"],category:["Lore","Quest","NPC","Location","Handout"],status:["Active","Done","Failed"]};
 // Fields per type: [key, kind, label]. Kinds: number, text, choose:<list>, parent:<type> (one linked entry), pick:<type> (several), bool
 const FIELDS={
  "feat":[["Cost","number","Feat points (blank = 1)"],["Actions","pick:action","Actions it grants"]],
@@ -24,8 +26,10 @@ const FIELDS={
   ["Hands","number","Hands: 1, or 2 for two-handed (blank = 1)"],["MaxAmmo","number","Magazine size (blank = melee)"],["Ammo","choose:ammo","Ammo type"],
   ["Weight","number","Weight (lb)"],["Notes","text","Notes on the card"]],
  "armor":[["Slot","choose:slot","Slot"],["Armor","number","Mechanical armor"],["Chemical","number","Chemical armor"],["Weight","number","Weight (lb)"],["Notes","text","Notes on the card"]],
- "item":[["Weight","number","Weight (lb)"],["Notes","text","Notes on the card"]],
- "condition":[["Duration","number","Rounds (blank = until cleared)"]],
+ "item":[["Weight","number","Weight (lb)"],["Notes","text","Notes on the card"],
+  ["Heal","text","Heals when used: dice or a number, e.g. 2d6"],["Apply","parent:condition","Applies a condition when used"],["Action_Cost","number","Actions to use (blank = 1)"]],
+ "condition":[["Kind","choose:kind","Positive or negative (blank = negative)"],["Duration","number","Rounds (blank = until cleared)"],
+  ["Round_HP","text","HP each round, e.g. -1, +2, -1d4"]],
  "spell":[["School","text","School"],["Tier","number","Tier"],["Action_Cost","number","Actions to cast (blank = 1)"],["Damage","text","Damage dice, e.g. 2d6+1"],
   ...ELN.map(e=>[e+"_Cost","number",e+" cost"])],
  "crucible":ELN.map(e=>["Vis_"+e+"_Max","number","Max "+e+" vis"]),
@@ -91,6 +95,10 @@ function checks(){const d=draft(),out=[],owner={};
   if(e.Damage!=null&&String(e.Damage).trim()&&!isDice(e.Damage))add(t,i,`Damage “${e.Damage}” doesn’t start with dice like 2d6+1, so it won’t auto-roll`);
   if(t==="weapon"&&e.Damage&&!e.Skill)add(t,i,"no Skill, so it attacks with One-Handed");
   if(e.Hands!=null&&e.Hands!==1&&e.Hands!==2)add(t,i,`Hands should be 1 or 2, not ${e.Hands}`);
+  if(e.Heal!=null&&String(e.Heal).trim()&&!hpAmount(e.Heal))add(t,i,`Heal “${e.Heal}” isn’t dice or a number, like 2d6 or 5`);
+  if(e.Round_HP!=null&&String(e.Round_HP).trim()&&!hpAmount(e.Round_HP))add(t,i,`HP each round “${e.Round_HP}” isn’t like -1, +2 or -1d4`);
+  for(const n of [].concat(e.Apply||[]))if(!has("condition",n))add(t,i,`applies the condition “${n}”, which doesn’t exist`);
+  if(t==="condition"&&e.Kind!=null&&!["Positive","Negative"].includes(e.Kind))add(t,i,`Kind should be Positive or Negative, not “${e.Kind}”; the sheet treats it as Negative`);
   if(typeof e.Action_Cost==="number"&&e.Action_Cost>3)add(t,i,`takes ${e.Action_Cost} actions; only characters with an Actions bonus can use it`);
   for(const n of [].concat(e.Actions||[]))if(!has("action",n))add(t,i,`grants the action “${n}”, which doesn’t exist`);
   if(t==="career"||t==="origin")for(const n of [].concat(e.Features||[]))if(!has(t+"-feature",n))add(t,i,`lists the feature “${n}”, which doesn’t exist`);
@@ -121,7 +129,7 @@ function control(e,[k,kind,label]){const v=e[k],id="gmf-"+k;
 function picks(e,[k,kind,label]){const g=kind.slice(5),all=names(g),chosen=[].concat(e[k]||[]).map(String),opts=[...new Set([...all,...chosen])];
  return `<div class="gmsec"><b>${esc(label)}</b>${opts.length?`<div class="gmpicks">${opts.map(n=>`<label class="btn"><input type="checkbox" data-gmpick="${k}" value="${esc(n)}"${chosen.some(c=>norm(c)===norm(n))?" checked":""}> ${esc(n)}${all.includes(n)?"":" (missing)"}</label>`).join("")}</div>`
   :`<div class="sub" style="margin:0">No ${LABEL[g].toLowerCase()} yet. Make one with the type list above, then tick it here.</div>`}</div>`}
-const targetOpts=sel=>[["Attributes",ATTRS],["Stats",STATS],["Skills",SKILLS]].map(([g,a])=>`<optgroup label="${g}">${a.map(o=>`<option${o===sel?" selected":""}>${esc(o)}</option>`).join("")}</optgroup>`).join("");
+const targetOpts=sel=>[["Attributes",ATTRS],["Stats",STATS],["Skills",SKILLS],["Skill critical ranges",CRITS]].map(([g,a])=>`<optgroup label="${g}">${a.map(o=>`<option${o===sel?" selected":""}>${esc(o)}</option>`).join("")}</optgroup>`).join("");
 function render(){if(tab!=="gm")return;const d=draft(),q=norm($("#gmq").value||""),W=checks();
  $("#gmtype").innerHTML=TYPES.map(([k,l])=>`<option value="${k}"${k===gtype?" selected":""}>${l} (${d[k].length})</option>`).join("");
  const items=list().map((e,i)=>({e,i})).filter(({e})=>!q||norm(e.name+" "+(e.Description||"")).includes(q)).sort((a,b)=>a.e.name.localeCompare(b.e.name));
@@ -141,7 +149,7 @@ function render(){if(tab!=="gm")return;const d=draft(),q=norm($("#gmq").value||"
      (r.k==="Level"?"":`<select data-gmr="${i}" data-gmrf="t" aria-label="Requirement"><option value="">—</option>${(r.k==="Attribute"?ATTRS:r.k==="Skill"?SKILLS:names("feat")).map(o=>`<option${o===r.t?" selected":""}>${esc(o)}</option>`).join("")}</select>`)+
      (r.k==="Feat"?"":`<input type="number" data-gmr="${i}" data-gmrf="v" value="${r.v??""}" placeholder="${r.k==="Skill"?"base %":"value"}" aria-label="Value">`)+
      `<button data-gmrdel="${i}" aria-label="Remove requirement">×</button></div>`).join("")}<div class="sub" style="margin:0">Attributes use the score, skills their base %.</div><button data-gmradd>+ Requirement</button></div>`:"")+
-   (WITH_BONUS.has(gtype)?`<div class="gmsec"><b>Bonuses</b>${bRows.map((r,i)=>`<div class="gmrow"><select data-gmb="${i}" data-gmbf="t" aria-label="Bonus to"><option value="">—</option>${targetOpts(r.t)}${r.t&&![...ATTRS,...STATS,...SKILLS].includes(r.t)?`<option selected>${esc(r.t)}</option>`:""}</select><input type="number" data-gmb="${i}" data-gmbf="v" value="${r.v??""}" placeholder="+1" aria-label="Amount"><button data-gmbdel="${i}" aria-label="Remove bonus">×</button></div>`).join("")}<button data-gmbadd>+ Bonus</button></div>`:"")+
+   (WITH_BONUS.has(gtype)?`<div class="gmsec"><b>Bonuses</b>${bRows.map((r,i)=>`<div class="gmrow"><select data-gmb="${i}" data-gmbf="t" aria-label="Bonus to"><option value="">—</option>${targetOpts(r.t)}${r.t&&![...ATTRS,...STATS,...SKILLS,...CRITS].includes(r.t)?`<option selected>${esc(r.t)}</option>`:""}</select><input type="number" data-gmb="${i}" data-gmbf="v" value="${r.v??""}" placeholder="+1" aria-label="Amount"><button data-gmbdel="${i}" aria-label="Remove bonus">×</button></div>`).join("")}<button data-gmbadd>+ Bonus</button></div>`:"")+
    `<label class="f" for="gmf-desc"><span>Description</span><textarea id="gmf-desc" data-gmk="Description" rows="5" placeholder="${esc(DESC[gtype]||"What it does, flavour text…")}">${esc(e.Description??e.Effect??"")}</textarea></label>`+
    (mine.length?`<div class="gmwarn">${mine.map(w=>`<div class="dn">!! ${esc(w.m)}</div>`).join("")}</div>`:`<div class="sub up" style="margin:6px 0 0">✓ The sheet reads this as written.</div>`)+`</div>`);
   // A textarea keeps what was typed when redrawn; set it when another entry is opened

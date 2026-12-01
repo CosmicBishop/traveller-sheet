@@ -224,3 +224,5 @@ label{display:inline-flex;gap:6px;align-items:center}
 .gmbool{align-self:end;justify-self:start}
 .gmwarn{display:grid;gap:4px;font-size:.9em}
 #gmlist .tl small{white-space:nowrap}
+/* Positive conditions get a green edge */
+#conds .tank.pos{border-color:var(--ok)}
